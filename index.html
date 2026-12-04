@@ -1587,16 +1587,33 @@ citStep=function(n,dt){
     const aim=Math.atan2(dx,dz);
     n.face+=wrapA(aim-n.face)*(1-Math.exp(-7*dt));
     if(d>8.5){
-      const step=Math.min(d-8.5,n.sp*dt),nx=n.x+Math.sin(aim)*step,nz=n.z+Math.cos(aim)*step;
+      // Close distance cautiously, but use a side-step when the direct lane is blocked.
+      const step=Math.min(d-8.5,n.sp*dt),sx=Math.sin(aim),sz=Math.cos(aim);
+      let nx=n.x+sx*step,nz=n.z+sz*step;
+      if(hitsBox(nx,nz)||carBlocks(nx,nz,null)){
+        const side=(Math.sin(gt*1.7+(n.gangSeed||0))>=0?1:-1);
+        nx=n.x+Math.cos(aim)*step*side;nz=n.z-Math.sin(aim)*step*side;
+      }
       if(!hitsBox(nx,n.z)&&!carBlocks(nx,n.z,null))n.x=nx;
       if(!hitsBox(n.x,nz)&&!carBlocks(n.x,nz,null))n.z=nz;
       n.at+=dt;animateCharacter(n.g,'run',n.at,1.08);
     }else{
+      // Enemies circle instead of standing in a straight firing line.
+      if(d>5.5&&d<12){
+        const side=(Math.sin(gt*1.35+(n.gangSeed||0))>=0?1:-1),orbit=Math.min(.72,dt*1.8);
+        const ox=n.x+Math.cos(aim)*orbit*side,oz=n.z-Math.sin(aim)*orbit*side;
+        if(!hitsBox(ox,oz)&&!carBlocks(ox,oz,null)){n.x=ox;n.z=oz;}
+      }
       n.at+=dt;animateCharacter(n.g,'idle',n.at,1);
       if(d<16&&n.attackCooldown<=0){
         n.attackCooldown=1.35+(n.gangSeed%3)*.16;
-        const accuracy=Math.max(.35,1-d/24);
-        if(Math.random()<accuracy){
+        let clearShot=true;
+        for(let q=1;q<=5;q++){
+          const t=q/6;
+          if(hitsBox(n.x+(PL.x-n.x)*t,n.z+(PL.z-n.z)*t)){clearShot=false;break;}
+        }
+        const accuracy=Math.max(.30,1-d/26);
+        if(clearShot&&Math.random()<accuracy){
           const damage=6+Math.floor(Math.random()*4);
           playerHealth=Math.max(0,playerHealth-damage);
           storyToast('GANG GUNFIRE · HEALTH -'+damage);
@@ -1606,6 +1623,9 @@ citStep=function(n,dt){
             char.position.set(PL.x,0,PL.z);STORY.crime=0;STORY.dispatch=0;storyUI();
             storyToast('You escaped to the safehouse to recover.');
           }
+        }else if(!clearShot){
+          n.coverToast=(n.coverToast||0)-1;
+          if(n.coverToast<=0){storyToast('GANG MEMBER LOST LINE OF SIGHT — USE THE COVER!');n.coverToast=5;}
         }else storyToast('GUNFIRE MISSED — KEEP MOVING!');
       }
     }
@@ -1722,6 +1742,22 @@ playStep=function(dt){
     setMission(12);STORY.crime=0;STORY.dispatch=0;storyUI();
     storyToast('CHAPTER TWO COMPLETE — Maya has vanished.');
   }
+};
+// Version 17: smarter gang positioning and police encounter feedback.
+let policeEncounterToastV17=0;
+const aiStepPoliceBaseV17=aiStep;
+aiStep=function(c,dt){
+  aiStepPoliceBaseV17(c,dt);
+  if(!c.chase||c.kind!=='police'||c.roadblock||c.dead||!playing)return;
+  const gap=Math.hypot(PL.x-c.x,PL.z-c.z);
+  policeEncounterToastV17=Math.max(0,policeEncounterToastV17-dt);
+  if(gap<19&&policeEncounterToastV17<=0){
+    storyToast(STORY.crime>=4?'TACTICAL UNIT CLOSE — BREAK THE PURSUIT!':'POLICE PURSUIT CLOSE — KEEP MOVING!');
+    policeEncounterToastV17=8;
+  }
+  // High-alert units close the gap more decisively without exceeding the
+  // existing traffic speed cap or changing ordinary civilian traffic.
+  if(STORY.crime>=3&&gap>10&&gap<48)c.vmax=Math.max(c.vmax||0,24+STORY.crime*1.1);
 };
 // Version 16: vehicle condition, visible damage feedback and sidearm tracers.
 function ensureVehicleDamageV16(c){
