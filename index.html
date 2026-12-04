@@ -853,8 +853,37 @@ function endAct(n){if(n.poi)n.poi.occ=null;n.poi=null;n.mode='walk';n.need='none
 function citStep(n,dt){
   if(n.fixed){const dx=PL.x-n.x,dz=PL.z-n.z;if(Math.hypot(dx,dz)<6)n.face+=wrapA(Math.atan2(dx,dz)-n.face)*(1-Math.exp(-6*dt));n.g.position.set(n.x,0,n.z);n.g.rotation.y=n.face;n.at+=dt;animateCharacter(n.g,'idle',n.at,1);return;}
   if(n.mode==='inside'){n.t-=dt;if(n.t<=0){n.g.visible=true;n.mode='walk';n.need='none';n.nt=15+Math.random()*30;}return;}
-  if(n.mode!=='flee'&&n.mode!=='sit'){for(const c of cars){if(Math.abs(c.v)<3.5)continue;const dx=n.x-c.x,dz=n.z-c.z;if(dx*dx+dz*dz>200)continue;const sn=Math.sin(c.h),cs=Math.cos(c.h),f=dx*sn+dz*cs,l=dx*cs-dz*sn;
-    if(f>0&&f<11&&Math.abs(l)<2.4){if(n.poi){n.poi.occ=null;n.poi=null;}n.mode='flee';n.t=1.4;n.fl=l>=0?1:-1;n.fcx=cs;n.fcz=-sn;break;}}}
+  // Citizens notice fast approaching vehicles sooner and flee away from the lane.
+  if(n.mode!=='flee'&&n.mode!=='sit'&&n.mode!=='act'&&n.mode!=='inside'){
+    let danger=null,best=1e9;
+    for(const c of cars){
+      if(Math.abs(c.v)<2.8)continue;
+      const dx=n.x-c.x,dz=n.z-c.z,d2=dx*dx+dz*dz;
+      if(d2>420)continue;
+      const sn=Math.sin(c.h),cs=Math.cos(c.h),f=dx*sn+dz*cs,l=dx*cs-dz*sn;
+      const closing=Math.max(0,c.v),warning=9+closing*.85;
+      if(f>-2&&f<warning&&Math.abs(l)<c.hw+1.7&&d2<best){danger={c,cs,sn,l};best=d2;}
+    }
+    if(danger){
+      if(n.poi){n.poi.occ=null;n.poi=null;}
+      n.mode='flee';n.t=2.1+Math.random()*.7;
+      n.fl=danger.l>=0?1:-1;n.fcx=danger.cs;n.fcz=-danger.sn;
+      n.alert=1.8;
+    }
+  }
+  // Nearby citizens react to a fleeing pedestrian, creating a small believable panic ripple.
+  if(n.mode==='flee'&&n.alert>0){
+    n.alert-=dt;
+    for(const o of cits){
+      if(o===n||o.mode==='flee'||o.mode==='sit'||o.fixed)continue;
+      const dx=o.x-n.x,dz=o.z-n.z;
+      if(dx*dx+dz*dz<16&&Math.random()<.018){
+        if(o.poi){o.poi.occ=null;o.poi=null;}
+        o.mode='flee';o.t=1.5+Math.random();o.fl=dx>=0?1:-1;
+        o.fcx=n.fcx;o.fcz=n.fcz;o.alert=.7;
+      }
+    }
+  }
   let tx=null,tz=null,spd=0,anim='walk';
   if(n.mode==='flee'){n.t-=dt;tx=n.x+n.fcx*n.fl*5;tz=n.z+n.fcz*n.fl*5;spd=4.6;if(n.t<=0){n.mode='walk';n.node=nearestNode(n.x,n.z);n.prev=-1;nextLink(n);}}
   else if(n.mode==='wait'){const N=nodes[n.node];anim='idle';n.face+=wrapA(Math.atan2(n.dir[0],n.dir[1])-n.face)*(1-Math.exp(-5*dt));if(pedOK(n.cur.cross,N.i,N.j))n.mode='walk';}
@@ -865,6 +894,12 @@ function citStep(n,dt){
   else if(n.mode==='sit'){n.t-=dt;anim='sit';if(n.t<=0)endAct(n);}
   else if(n.mode==='act'){n.t-=dt;anim=n.act;if(n.t<=0)endAct(n);}
   else if(n.mode==='talk'){n.t-=dt;anim='idle';if(n.pt){n.face+=wrapA(Math.atan2(n.pt.x-n.x,n.pt.z-n.z)-n.face)*(1-Math.exp(-5*dt));}if(n.t<=0||!n.pt||n.pt.mode!=='talk'){n.mode='walk';n.pt=null;}}
+  // Briefly acknowledge the player nearby, without interrupting fleeing or activities.
+  if(n.mode==='walk'&&!drv){
+    const pd=Math.hypot(PL.x-n.x,PL.z-n.z);
+    if(pd<3.2){n.notice=Math.min(1.1,(n.notice||0)+dt);if(n.notice>.12){spd*=.28;anim='idle';}}
+    else n.notice=Math.max(0,(n.notice||0)-dt*2);
+  }
   let wx=0,wz=0;if(tx!==null){const ex=tx-n.x,ez=tz-n.z,l=Math.hypot(ex,ez)||1;wx=ex/l*spd;wz=ez/l*spd;}
   if(spd>0)for(const o of cits){if(o===n||!o.g.visible)continue;const dx=n.x-o.x,dz=n.z-o.z,d2=dx*dx+dz*dz;if(d2<2.6&&d2>1e-4){const d=Math.sqrt(d2),f=(1.6-d)*1.8;wx+=dx/d*f-dz/d*f*.6;wz+=dz/d*f+dx/d*f*.6;}}
   const a=1-Math.exp(-8*dt);n.vx+=(wx-n.vx)*a;n.vz+=(wz-n.vz)*a;
@@ -875,10 +910,10 @@ function citStep(n,dt){
 function resolveCits(){for(let i=0;i<cits.length;i++){const a=cits[i];if(!a.g.visible)continue;
   for(let j=i+1;j<cits.length;j++){const b=cits[j];if(!b.g.visible)continue;const dx=b.x-a.x,dz=b.z-a.z,d2=dx*dx+dz*dz;
     if(d2<.5184&&d2>1e-6){const d=Math.sqrt(d2),o=.72-d,ux=dx/d,uz=dz/d,af=a.mode==='sit'||a.fixed,bf=b.mode==='sit'||b.fixed,wa=af?0:bf?1:.5,wb=bf?0:af?1:.5;a.x-=ux*o*wa;a.z-=uz*o*wa;b.x+=ux*o*wb;b.z+=uz*o*wb;}
-    else if(d2<2.5&&a.mode==='walk'&&b.mode==='walk'&&a.need==='none'&&b.need==='none'&&Math.random()<.0015){a.mode=b.mode='talk';a.t=b.t=6+Math.random()*6;a.pt=b;b.pt=a;}}
+    else if(d2<2.5&&a.mode==='walk'&&b.mode==='walk'&&a.need==='none'&&b.need==='none'&&Math.random()<.004){a.mode=b.mode='talk';a.t=b.t=7+Math.random()*9;a.pt=b;b.pt=a;}}
   if(!PL.seat&&!drv){const dx=a.x-PL.x,dz=a.z-PL.z,d2=dx*dx+dz*dz;if(d2<.5184&&d2>1e-6&&a.mode!=='sit'&&!a.fixed){const d=Math.sqrt(d2),o=.72-d;a.x+=dx/d*o;a.z+=dz/d*o;}}}}
 function citMgr(){for(let i=cits.length-1;i>=0;i--){const n=cits[i];if(!n.fixed&&Math.hypot(n.x-PL.x,n.z-PL.z)>150&&(n.mode==='walk'||n.mode==='wait'))killCit(i);}
-  let cnt=cits.filter(c=>!c.fixed).length,t=0;while(cnt<8&&t++<14){const i=Math.floor(Math.random()*NR),j=Math.floor(Math.random()*NR),s=Math.floor(Math.random()*8),N=nodes[nid(i,j,s)],d=Math.hypot(N.x-PL.x,N.z-PL.z);if(d<30||d>110)continue;spawnCit(citLook(),N.x,N.z,nid(i,j,s));cnt++;}}
+  let cnt=cits.filter(c=>!c.fixed).length,t=0;while(cnt<10&&t++<18){const i=Math.floor(Math.random()*NR),j=Math.floor(Math.random()*NR),s=Math.floor(Math.random()*8),N=nodes[nid(i,j,s)],d=Math.hypot(N.x-PL.x,N.z-PL.z);if(d<30||d>110)continue;spawnCit(citLook(),N.x,N.z,nid(i,j,s));cnt++;}}
 buildCity();
 
 const joy=$('joy'),knob=$('knob');let jp=null,jo={x:0,y:0},cp=null;
