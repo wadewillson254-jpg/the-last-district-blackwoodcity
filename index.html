@@ -1914,6 +1914,64 @@ playStep=function(dt){
 // Keep the public debug surface useful for checking the new combat state.
 const tldDebugBaseV19=window.TLD.debug;
 window.TLD.debug=()=>({...tldDebugBaseV19(),combat:{suppressedGang:cits.filter(n=>n.gang&&n.suppressedUntilV19>gt).length}});
+
+// Version 20: Blackwood street stashes — lightweight, persistent free-roam side activity.
+const TLD_STASH_KEY_V20='tld_blackwood_stashes_v20';
+const TLD_STASH_SPOTS_V20=[
+  {x:9,z:0,reward:125},{x:-51,z:60,reward:150},
+  {x:69,z:-60,reward:175},{x:129,z:120,reward:200}
+];
+let tldStashesV20=[],tldStashesReadyV20=false,tldStashesCollectedV20=[];
+function initStashesV20(){
+  if(tldStashesReadyV20||!worldInit)return;
+  tldStashesReadyV20=true;
+  try{tldStashesCollectedV20=JSON.parse(localStorage.getItem(TLD_STASH_KEY_V20)||'[]');}catch(e){tldStashesCollectedV20=[];}
+  if(!Array.isArray(tldStashesCollectedV20))tldStashesCollectedV20=[];
+  const gold=mat('#f2bd45',.32,.65),dark=mat('#26303b',.55,.4),glow=new THREE.MeshBasicMaterial({color:0x55e8c2,transparent:true,opacity:.78});
+  TLD_STASH_SPOTS_V20.forEach((p,i)=>{
+    if(tldStashesCollectedV20.includes(i))return;
+    let x=p.x,z=p.z;
+    if(hitsBox(x,z)){
+      let found=false;
+      for(let r=3;r<=12&&!found;r+=3)for(let a=0;a<8&&!found;a++){
+        const ang=a*Math.PI/4,nx=p.x+Math.cos(ang)*r,nz=p.z+Math.sin(ang)*r;
+        if(!hitsBox(nx,nz)){x=nx;z=nz;found=true;}
+      }
+    }
+    const g=new THREE.Group();g.position.set(x,.2,z);
+    const caseBody=new THREE.Mesh(new THREE.BoxGeometry(.72,.42,.48),dark);caseBody.position.y=.42;g.add(caseBody);
+    const lid=new THREE.Mesh(new THREE.BoxGeometry(.76,.1,.51),gold);lid.position.y=.68;g.add(lid);
+    const clasp=new THREE.Mesh(new THREE.BoxGeometry(.12,.14,.055),gold);clasp.position.set(0,.49,.255);g.add(clasp);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.82,.045,7,24),glow);ring.rotation.x=Math.PI/2;ring.position.y=.12;g.add(ring);
+    const beam=new THREE.Mesh(new THREE.CylinderGeometry(.035,.16,1.65,8,1,true),glow);beam.position.y=1.15;g.add(beam);
+    world.add(g);tldStashesV20.push({g,x,z,reward:p.reward,index:i,phase:i*1.7});
+  });
+  if(tldStashesV20.length)storyToast('SIDE ACTIVITY UNLOCKED — FIND THE GLOWING STREET STASHES');
+}
+function stepStashesV20(dt){
+  if(!playing||!worldInit)return;
+  initStashesV20();
+  for(let i=tldStashesV20.length-1;i>=0;i--){
+    const p=tldStashesV20[i];p.phase+=dt;
+    p.g.rotation.y+=dt*.7;p.g.position.y=.2+Math.sin(p.phase*2)*.09;
+    const d=Math.hypot(PL.x-p.x,PL.z-p.z);
+    if(d<2.35){
+      addCash(p.reward,'BLACKWOOD STREET STASH');
+      tldStashesCollectedV20.push(p.index);
+      try{localStorage.setItem(TLD_STASH_KEY_V20,JSON.stringify(tldStashesCollectedV20));}catch(e){}
+      world.remove(p.g);p.g.traverse(o=>{if(o.geometry)o.geometry.dispose();});
+      tldStashesV20.splice(i,1);
+      storyToast('STASH SECURED · '+tldStashesCollectedV20.length+'/4 FOUND');
+    }
+  }
+}
+const playStepStashesBaseV20=playStep;
+playStep=function(dt){
+  playStepStashesBaseV20(dt);
+  stepStashesV20(dt);
+};
+const tldDebugBaseV20=window.TLD.debug;
+window.TLD.debug=()=>({...tldDebugBaseV20(),sideActivity:{stashesRemaining:tldStashesV20.length,stashesCollected:tldStashesCollectedV20.length}});
 // The small weapon meshes are attached only to hostile NPCs; civilian and
 // player character rigs remain unchanged.
 // Public API for the game: same builder, same saved data, same rig.
