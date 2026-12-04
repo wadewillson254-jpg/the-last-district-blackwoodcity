@@ -133,7 +133,27 @@ input[type=text]{width:100%;background:#232a36;border:1px solid var(--line);colo
  #obj{right:8px!important;left:auto!important;max-width:48vw!important}
 }
 
-/* Version 26: left steering, right pedals, and richer city lighting. */
+/* Version 27: compact low controls, full-screen toggle, and natural city colour pass. */
+#driveControls{left:8px!important;right:8px!important;bottom:calc(5px + env(safe-area-inset-bottom,0px))!important;grid-template-columns:1fr 1fr!important;align-items:end!important;gap:5px!important;pointer-events:none}
+#steerPad,#pedalPad{pointer-events:auto;gap:5px!important}
+#steerPad{grid-template-columns:repeat(2,52px)!important}
+#pedalPad{grid-template-columns:repeat(2,52px)!important;grid-template-rows:42px 42px!important}
+#pedalPad .drive,#steerPad .drive{min-height:42px!important;height:42px!important;border-radius:12px!important;font-size:10px!important;padding:2px!important}
+#steerPad .drive{font-size:21px!important}
+#pedalPad #accelerate{grid-column:1;grid-row:1}
+#pedalPad #brake{grid-column:2;grid-row:1}
+#pedalPad #reverse{grid-column:2;grid-row:2}
+#navigation{right:8px!important;top:calc(8px + env(safe-area-inset-top,0px))!important}
+#tldFullscreen{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:12;padding:9px 12px;border:1px solid #ffffff65;border-radius:11px;background:#182a3be8;color:#fff;font-weight:800;font-size:12px;box-shadow:0 3px 12px #0007}
+#tldFullscreen:active{transform:scale(.96);background:#285477}
+@media(orientation:landscape){
+ #driveControls{left:8px!important;right:8px!important;bottom:5px!important}
+ #steerPad{grid-template-columns:repeat(2,56px)!important}
+ #pedalPad{grid-template-columns:repeat(2,56px)!important;grid-template-rows:44px 44px!important}
+ #pedalPad .drive,#steerPad .drive{height:44px!important;min-height:44px!important}
+}
+/* Architectural colour: varied painted concrete, brick, stone, glass and restrained trim. */
+
 #driveControls{position:absolute!important;inset:auto 10px calc(12px + env(safe-area-inset-bottom,0px)) 10px!important;display:none;grid-template-columns:1fr 1fr!important;align-items:end;gap:10px!important;z-index:5}
 #steerPad{display:grid;grid-template-columns:repeat(2,minmax(54px,72px));gap:8px;justify-content:start;align-items:end}
 #pedalPad{display:grid;grid-template-columns:repeat(2,minmax(54px,72px));grid-template-rows:54px 54px;gap:7px;justify-content:end}
@@ -182,6 +202,7 @@ input[type=text]{width:100%;background:#232a36;border:1px solid var(--line);colo
 </div>
 <div id="play"><div id="zl"></div><div id="zr"></div><div id="joy"><div id="knob"></div></div>
 <div id="navigation"><div id="navHead"><span>GPS NAVIGATION</span><span id="navDistance">— m</span></div><canvas id="mm" width="180" height="180"></canvas><div id="navHint">FOLLOW THE GREEN ROUTE</div><div id="navLegend">GOLD: YOU · GREEN: DESTINATION · BLUE: POLICE</div></div><div id="statusHUD"><div class="stat"><small>HEALTH</small><b id="healthText">100 / 100</b><div id="healthFill"><i id="healthBar"></i></div></div><div class="stat"><small>CASH</small><b id="cashText">$250</b></div></div><button id="buyHealth">BUY MEDKIT · $50</button><div id="obj">Meet Daniel at the station</div><div id="missionPanel"><div class="mp-kicker">BLACKWOOD CITY · STORY</div><div id="missionName">THE FIRST MEETING</div><div id="missionText">Meet Daniel at the station.</div><div id="missionProgress"><i></i></div></div><div id="wantedPanel"><span>WANTED</span><b id="wantedStars">☆☆☆☆☆</b></div><button class="b" id="back" style="display:none">Pause</button><div id="walkActions"><button class="b action" id="runb">Run</button><button class="b action" id="jumpb">Jump</button><button class="b action" id="punchb">Punch</button></div>
+<button id="tldFullscreen" type="button" aria-label="Toggle fullscreen">⛶ FULLSCREEN</button>
 <div id="driveControls">
   <div id="steerPad"><button class="b drive steer" id="steerL">◀</button><button class="b drive steer" id="steerR">▶</button></div>
   <div id="pedalPad"><button class="b drive pedal gas" id="accelerate">GAS</button><button class="b drive pedal brake" id="brake">BRAKE</button><button class="b drive pedal reverse" id="reverse">REVERSE</button></div>
@@ -530,16 +551,16 @@ function flat(m,x,z,w,d,y,ry,par){const o=new THREE.Mesh(new THREE.PlaneGeometry
 const poly=(c,u)=>{const m=new THREE.MeshStandardMaterial({color:c,roughness:.9,polygonOffset:true,polygonOffsetFactor:-u,polygonOffsetUnits:-u});return m;};
 
 /* ---- facades, shops, signs ---- */
-const BCOL=['#f2e8d5','#e8d8c0','#c4553a','#d9824a','#ece8df','#6fa3a8','#8bb4d6','#e8b9c0','#e2c25a','#9aa7b5','#b9d2a5','#8a6a55'];
+const BCOL=['#d6b58b','#bd7654','#a9c4bd','#8fa8c2','#d4c39e','#b7a0a0','#c5d1d5','#c68c62','#8ea58a','#b7a7d2','#d3a46f','#8797a4'];
 const facMats=BCOL.map((c,ci)=>{
   // Repeating high-rise facade tile: dark architectural cladding, framed glass and independently lit office windows.
-  const w=cvs(256,256,(x,W,H)=>{x.fillStyle=['#17202b','#202630','#29272a','#26313b'][ci%4];x.fillRect(0,0,W,H);x.fillStyle=c;x.globalAlpha=.18;x.fillRect(0,0,W,8);x.globalAlpha=1;
-    for(let row=0;row<5;row++)for(let col=0;col<4;col++){const xx=12+col*62,yy=12+row*49,lit=((row*7+col*11+ci*3)%9)<5;x.fillStyle='#090e16';x.fillRect(xx-3,yy-3,52,37);const gr=x.createLinearGradient(xx,yy,xx+46,yy+32);gr.addColorStop(0,'#8db7d0');gr.addColorStop(.45,'#35536a');gr.addColorStop(1,'#172b3a');x.fillStyle=gr;x.fillRect(xx,yy,46,31);x.fillStyle=lit?(ci%3===0?'#ffcf82':'#d6e6f0'):'#111d28';x.globalAlpha=lit?.9:.45;x.fillRect(xx+3,yy+3,40,25);x.globalAlpha=1;x.fillStyle='rgba(210,230,245,.28)';x.fillRect(xx+2,yy+2,2,27);}
+  const w=cvs(256,256,(x,W,H)=>{x.fillStyle=['#34414b','#59483e','#3e5557','#46566a','#66564a','#514b59'][ci%6];x.fillRect(0,0,W,H);x.fillStyle=c;x.globalAlpha=.18;x.fillRect(0,0,W,8);x.globalAlpha=1;
+    for(let row=0;row<5;row++)for(let col=0;col<4;col++){const xx=12+col*62,yy=12+row*49,lit=((row*7+col*11+ci*3)%9)<5;x.fillStyle='#090e16';x.fillRect(xx-3,yy-3,52,37);const gr=x.createLinearGradient(xx,yy,xx+46,yy+32);gr.addColorStop(0,['#b9d9e8','#d9c4a0','#b5d2c8','#c7d8ed'][ci%4]);gr.addColorStop(.45,['#668b9d','#8b7968','#65877e','#758ca7'][ci%4]);gr.addColorStop(1,'#263944');x.fillStyle=gr;x.fillRect(xx,yy,46,31);x.fillStyle=lit?(ci%3===0?'#ffe0a0':'#c8e3f0'):'#182733';x.globalAlpha=lit?.9:.45;x.fillRect(xx+3,yy+3,40,25);x.globalAlpha=1;x.fillStyle='rgba(210,230,245,.28)';x.fillRect(xx+2,yy+2,2,27);}
     x.fillStyle='rgba(0,0,0,.45)';for(let k=0;k<5;k++)x.fillRect(k*52,0,3,H);x.fillRect(0,252,W,4);});
   const e=cvs(256,256,(x,W,H)=>{x.fillStyle='#000';x.fillRect(0,0,W,H);for(let row=0;row<5;row++)for(let col=0;col<4;col++){const lit=((row*7+col*11+ci*3)%9)<5;if(lit){x.fillStyle=(ci+row+col)%4===0?'#9ccfff':'#ffd38b';x.globalAlpha=.85;x.fillRect(12+col*62,12+row*49,46,31);}}x.globalAlpha=1;});
   [w,e].forEach(t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());});
   const m=new THREE.MeshStandardMaterial({map:w,emissiveMap:e,emissive:0xffffff,emissiveIntensity:0,roughness:.42,metalness:.28,envMapIntensity:.65});winMats.push(m);return m;});
-const roofM=mat('#8f8680',.9),parM=mat('#cfc8bc',.9),acM=mat('#b9bdc2',.6,.3),coneG=new THREE.ConeGeometry(1,3,4);
+const roofM=mat('#777b80',.9),parM=mat('#b7a58d',.9),acM=mat('#a6b5bd',.6,.3),coneG=new THREE.ConeGeometry(1,3,4);
 function bldGeo(w,h,d){const g=new THREE.BoxGeometry(w,h,d),uv=g.attributes.uv,sc=[[d,h],[d,h],[1,1],[1,1],[w,h],[w,h]];for(let f=0;f<6;f++){const roof=f===2||f===3,sx=roof?1:sc[f][0]/4,sy=roof?1:sc[f][1]/3.5;for(let v=0;v<4;v++){const i=f*4+v;uv.setXY(i,uv.getX(i)*sx,uv.getY(i)*sy);}}return g;}
 const SHD=[['コンビニ','#0a8f3c','#ffffff','#1565c0'],['ラーメン','#c8102e','#ffffff','#7a0c1c'],['居酒屋','#7a2e1a','#e0a73a','#4a1c10'],['薬局','#00a050','#ffffff','#006b35'],['カフェ','#5a3a22','#ecdcc4','#3b2615'],['ブティック','#e85d8f','#ffffff','#a8325f'],['電気','#ffd100','#111111','#b38f00'],['ゲーム','#6a3df0','#ff3b8d','#3a1fa0'],['寿司','#1b3a6b','#ffffff','#10264a'],['書店','#2e6b4f','#f2e8d5','#1c4331']];
 const SH=SHD.map((d,i)=>{
@@ -595,7 +616,7 @@ function lot(xi,zi,lx,lz,lw,ld,idx){
   else{const dx=lx-BC[xi],dz=lz-BC[zi];if(Math.abs(dx)>=Math.abs(dz)){useX=true;sg=dx>=0?1:-1;}else{useX=false;sg=dz>=0?1:-1;}}
   const dc=Math.max(Math.abs(lx),Math.abs(lz)),h=dc<75?26+R1()*46:dc<135?13+R1()*20:6+R1()*8,g=chunk(lx,lz),fac=facMats[(xi*3+zi*5+idx*7)%12];
   const b=new THREE.Mesh(bldGeo(lw,h,ld),[fac,fac,roofM,roofM,fac,fac]);b.position.set(lx,h/2,lz);b.castShadow=b.receiveShadow=true;g.add(b);addCol(lx,lz,lw/2+.35,ld/2+.35);
-  if(h>25){const neonCols=[0x16c9ff,0xff3c9e,0x5ce6b0];for(let side=0;side<2;side++){const strip=new THREE.Mesh(new THREE.BoxGeometry(.075,h*.92,.075),new THREE.MeshBasicMaterial({color:neonCols[(xi+zi+side)%3]}));strip.position.set(lx+(side?1:-1)*(lw/2-.16),h*.5,lz+ld/2+.045);g.add(strip);}if((xi*7+zi*3+idx)%4===0){const roofLine=new THREE.Mesh(new THREE.BoxGeometry(lw*.72,.09,.09),new THREE.MeshBasicMaterial({color:0x31bfff}));roofLine.position.set(lx,h+.34,lz-ld*.22);g.add(roofLine);}}
+  if(h>25){const neonCols=[0x8ab5bd,0xd0a16e,0x9b9bb8];for(let side=0;side<2;side++){const strip=new THREE.Mesh(new THREE.BoxGeometry(.075,h*.92,.075),new THREE.MeshBasicMaterial({color:neonCols[(xi+zi+side)%3]}));strip.position.set(lx+(side?1:-1)*(lw/2-.16),h*.5,lz+ld/2+.045);g.add(strip);}if((xi*7+zi*3+idx)%4===0){const roofLine=new THREE.Mesh(new THREE.BoxGeometry(lw*.72,.09,.09),new THREE.MeshBasicMaterial({color:0xb4a58c}));roofLine.position.set(lx,h+.34,lz-ld*.22);g.add(roofLine);}}
   if(h<16){const c=new THREE.Mesh(coneG,mat(pk(['#b5523a','#4a5560','#2f6f6a','#8a3b2e']),.8));c.rotation.y=Math.PI/4;c.scale.set(lw/1.4142*1.05,.9,ld/1.4142*1.05);c.position.set(lx,h+1.35,lz);g.add(c);}
   else{bx(g,lw+.3,.5,ld+.3,parM,lx,h+.25,lz);bx(g,2,1.2,1.5,acM,lx+pk([-2,2]),h+1.1,lz+pk([-2,2]));if(R1()<.5)cy(g,.9,1.8,mat('#8a7a6a',.8),lx-lw/4,h+1.4,lz+ld/4,10);if(R1()<.4)cy(g,.05,5,mat('#555'),lx,h+3,lz,5);}
   const fw=useX?ld:lw,T=SH[(xi*5+zi*3+idx)%SH.length];
@@ -662,7 +683,7 @@ function buildRoads(){
   const tr=new THREE.Group(),tb=new THREE.Mesh(BG(34,3,3.4),mat('#d9dce2',.4,.3));tb.position.y=2.1;tr.add(tb);bx(tr,34.1,.5,3.5,mat('#7cc242',.5),0,1.8,0);bx(tr,34.1,.9,3.5,new THREE.MeshBasicMaterial({color:0x9fd8ff}),0,2.7,0);tr.position.set(-80,10,60);world.add(tr);world.userData.train=tr;
 }
 function buildCity(){buildRoads();for(let xi=0;xi<8;xi++)for(let zi=0;zi<8;zi++)blockAt(xi,zi);edges.forEach(furnish);
-  const lotM=mat('#ffffff',.9);for(let k=0;k<3;k++)flat(lotM,16+k*6,15,.15,5,.07);}
+  const lotM=mat('#c9b99e',.9);for(let k=0;k<3;k++)flat(lotM,16+k*6,15,.15,5,.07);}
 
 /* ======================= CARS ======================= */
 const PALC=['#ffd400','#ff6a00','#76b900','#c8102e','#0b6b3a','#009fdb','#1c69d4','#f5f5f5','#1b1b1d','#8a1538','#c0c4cc'];
@@ -1030,6 +1051,7 @@ function openSpawn(){
   const x=document.createElement('button');x.className='b';x.textContent='Close';x.onclick=()=>p.style.display='none';p.appendChild(x);}
 function placeCar(sp){const fx=Math.sin(PL.face),fz=Math.cos(PL.face);let d=7,x=0,z=0;for(;d>=3;d--){x=PL.x+fx*d;z=PL.z+fz*d;if(!hitsBox(x,z)&&!carBlocks(x,z,null))break;}
   const rec={sp:clone(sp),x,z,h:PL.face+1.5708};placed.cars.push(rec);spawnCar(rec.sp,x,z,rec.h,false,rec,false);savePlaced();toast(sp.name+' placed');}
+$('tldFullscreen').onclick=()=>{if(document.fullscreenElement||document.webkitFullscreenElement){const ex=document.exitFullscreen||document.webkitExitFullscreen;if(ex)ex.call(document);}else goFull();};
 $('bcar').onclick=openSpawn;$('bfs').onclick=goFull;
 $('bclr').onclick=()=>{placed={cars:[]};savePlaced();for(let i=cars.length-1;i>=0;i--)if(!cars[i].keep&&!cars[i].ai&&cars[i]!==drv)killCar(i);toast('Placed cars cleared');};
 $('btod').onclick=()=>{setTod(TODS[(TODS.indexOf(tod)+1)%3]);$('btod').textContent='Time: '+tod[0].toUpperCase()+tod.slice(1);};
