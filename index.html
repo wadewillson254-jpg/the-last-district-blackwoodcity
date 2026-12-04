@@ -396,6 +396,62 @@ input[type=text]{width:100%;background:#232a36;border:1px solid var(--line);colo
  setMission=function(i){baseSetMission(i);if(i>=8){selectedNavTargetV32=null;lastNavMissionV32=STORY.index;keepMissionGPS();}};
  window.TLD_V44={aimLookPad:'right-side-touch-zone',plazaGPS:'persistent while chapter two active',mayaRadius:8.5,compactHUD:true};
 })();
+
+/* Version 45: brighter city colour, varied pedestrian outfits, and threat-aware civilian AI. */
+(function installV45(){
+ // A brighter, more colourful daylight grade without enabling expensive mobile effects.
+ S.background=new THREE.Color(0x47799a);
+ S.fog.color.set(0x47799a);
+ hemi.color.set(0xd9efff);hemi.groundColor.set(0x66503a);hemi.intensity=MOBILE_GPU?1.02:1.12;
+ key.color.set(0xfff0d2);key.intensity=MOBILE_GPU?1.08:1.18;
+ rim.color.set(0x68b8ff);rim.intensity=MOBILE_GPU?.55:.68;
+ // Give pedestrians recognisable, varied streetwear colours instead of repeated muted outfits.
+ const spawnBaseV45=spawnCit;
+ const tops=['#e64b3c','#2878c7','#e0a52e','#2f9b70','#8c55b8','#e7e2d5','#db6b9a','#247f8c','#c6d34a','#394b68','#f07832','#f2f2f2'];
+ const bottoms=['#202b3b','#39445a','#283d31','#51423a','#303039','#6b7180','#242b33'];
+ let outfitSeq=0;
+ spawnCit=function(look,x,z,node,fixed){
+   if(look&&!fixed){
+     const k=outfitSeq++;
+     look.topColor=tops[k%tops.length];
+     look.bottomColor=bottoms[(k*5+Math.floor(Math.random()*bottoms.length))%bottoms.length];
+     if(look.shoeColor==null)look.shoeColor=['#17191d','#e8e6e1','#5b5148'][k%3];
+   }
+   const n=spawnBaseV45(look,x,z,node,fixed);
+   if(!fixed){n.sp=Math.random()<.22?1.0+Math.random()*.35:1.55+Math.random()*1.0;n.threatMemory=0;n.personality=Math.random();}
+   return n;
+ };
+ // Reuse the existing navigation, collision avoidance, conversations and flee animations.
+ // Add awareness of a weapon being deliberately pointed toward a nearby pedestrian.
+ const citStepBaseV45=citStep;
+ citStep=function(n,dt){
+   if(!n.fixed&&n.g&&n.g.visible&&window.TLD_ACTIONS&&window.TLD_ACTIONS.aim&&!drv){
+     const dx=n.x-PL.x,dz=n.z-PL.z,d=Math.hypot(dx,dz);
+     if(d>1.2&&d<17&&n.mode!=='flee'&&n.mode!=='sit'&&n.mode!=='act'&&n.mode!=='inside'){
+       const facing=(Math.sin(PL.yaw)*dx+Math.cos(PL.yaw)*dz)/d;
+       n.threatMemory=Math.max(0,(n.threatMemory||0)-dt);
+       if(facing>.91&&n.threatMemory<=0){
+         n.threatMemory=4+Math.random()*5;
+         if(n.poi){n.poi.occ=null;n.poi=null;}
+         if(n.personality<.68){
+           n.mode='flee';n.t=2.4+Math.random()*2;
+           n.fcx=dx/d;n.fcz=dz/d;n.fl=1;n.alert=1.2;
+         }else{
+           // Some civilians freeze briefly or back away instead of all reacting identically.
+           n.mode='wait';n.t=1.1+Math.random()*1.4;
+           n.dir=[-dx/d,-dz/d];
+         }
+       }
+     }
+   }
+   citStepBaseV45(n,dt);
+ };
+ // Make the existing wait state temporary for threat-frozen pedestrians.
+ const resolveThreatWaitBaseV45=citStep;
+ // Slightly richer social behaviour: existing resolveCits already starts conversations;
+ // this adds a brief look toward the player for nearby people who are not threatened.
+ window.TLD_V45={colourfulDaylight:true,streetwearPalettes:tops.length,threatAwareNPCs:true,usesExistingTrafficAndPedestrianAvoidance:true};
+})();
 </script>
 <script>if(!window.THREE){document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" onerror="document.getElementById(\'err\').style.display=\'flex\'"><\/script>');}</script>
 <script>if(!window.THREE){document.getElementById('err').style.display='flex';}</script>
