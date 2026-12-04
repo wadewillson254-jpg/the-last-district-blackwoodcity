@@ -1820,6 +1820,54 @@ fireSidearm=function(){
   flash.position.copy(start);world.add(flash);
   setTimeout(()=>{world.remove(flash);flash.geometry.dispose();flash.material.dispose();},65);
 };
+// Version 18: visible gang sidearms and readable combat animation.
+function attachGangWeaponV18(n){
+  if(!n||n._weaponV18)return;
+  const rig=n.g&&n.g.userData.rig,hand=rig&&rig.elbow&&rig.elbow[1];
+  if(!hand)return;
+  const gun=new THREE.Group();
+  const dark=mat('#171b20',.28,.72),metal=mat('#59636d',.22,.82);
+  const grip=new THREE.Mesh(new THREE.BoxGeometry(.055,.16,.07),dark);
+  grip.position.set(0,-.105,.015);gun.add(grip);
+  const slide=new THREE.Mesh(new THREE.BoxGeometry(.065,.065,.22),metal);
+  slide.position.set(0,-.025,.105);gun.add(slide);
+  const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.09,8),dark);
+  barrel.rotation.x=Math.PI/2;barrel.position.set(0,-.02,.245);gun.add(barrel);
+  const muzzle=new THREE.PointLight(0xffb34d,0,3);
+  muzzle.position.set(0,-.02,.3);gun.add(muzzle);
+  gun.position.set(.005,-.205,.065);gun.rotation.x=-.12;
+  hand.add(gun);
+  n._weaponV18={gun,muzzle,flashUntil:0};
+}
+const spawnGangWeaponBaseV18=spawnGangAmbushV13;
+spawnGangAmbushV13=function(){
+  spawnGangWeaponBaseV18();
+  cits.filter(n=>n.gang&&n.mode==='gang').forEach(attachGangWeaponV18);
+};
+const spawnDropGangWeaponBaseV18=startChapterTwoAmbushV15;
+startChapterTwoAmbushV15=function(){
+  spawnDropGangWeaponBaseV18();
+  cits.filter(n=>n.gang&&n.mode==='gang').forEach(attachGangWeaponV18);
+};
+const citStepWeaponBaseV18=citStep;
+citStep=function(n,dt){
+  if(n.gang&&n.mode==='gang'&&!n._weaponV18)attachGangWeaponV18(n);
+  const healthBefore=playerHealth;
+  citStepWeaponBaseV18(n,dt);
+  if(n._weaponV18){
+    const w=n._weaponV18;
+    if(playerHealth<healthBefore)w.flashUntil=gt+.09;
+    const firing=gt<w.flashUntil;
+    w.muzzle.intensity=firing?2.2:0;
+    w.muzzle.visible=firing;
+    if(n.mode==='gang'&&n.attackCooldown<.28){
+      const rig=n.g.userData.rig;
+      if(rig){rig.arm[1].rotation.x=-.72;rig.elbow[1].rotation.x=-.28;}
+    }
+  }
+};
+// The small weapon meshes are attached only to hostile NPCs; civilian and
+// player character rigs remain unchanged.
 // Public API for the game: same builder, same saved data, same rig.
 window.TLD={KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:()=>({PL,cars,cits,STORY})};
 })();
