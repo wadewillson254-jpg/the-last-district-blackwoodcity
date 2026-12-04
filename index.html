@@ -999,9 +999,18 @@ function playStep(dt){
   mgrT-=dt;if(mgrT<=0){mgrT=.8;trafficMgr();citMgr();updChunks();}
   miniT-=dt;if(miniT<=0){miniT=.3;drawMini();}
   if(drv&&!cp){const reversing=drv.v<-.5;const targetYaw=drv.h+(reversing?Math.PI:0);let d=targetYaw-PL.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));PL.yaw+=d*(1-Math.exp(-(reversing?8:6)*dt));}
-  const f={x:Math.sin(PL.yaw),z:Math.cos(PL.yaw)},dist=drv?9.2:6.0,hgt=drv?3.8:3.55;let dd=dist;
+  const f={x:Math.sin(PL.yaw),z:Math.cos(PL.yaw)};
+  // Vehicle chase camera pulls back and lifts with speed; reverse yaw is already
+  // flipped above, so the same follow rig looks toward the road behind the car.
+  const carSpeed=drv?Math.min(1,Math.abs(drv.v)/28):0;
+  const dist=drv?9.2+carSpeed*2.0:6.0,hgt=drv?3.8+carSpeed*.45:3.55;
+  let dd=dist;
   while(dd>2&&hitsBox(PL.x-f.x*dd,PL.z-f.z*dd))dd-=.5;
-  camPos.set(PL.x-f.x*dd,hgt*(dd/dist)+.6,PL.z-f.z*dd);C.position.lerp(camPos,1-Math.exp(-8*dt));C.lookAt(PL.x+f.x*2.5,1.15,PL.z+f.z*2.5);
+  const camHeight=hgt*(dd/dist)+.6;
+  camPos.set(PL.x-f.x*dd,camHeight,PL.z-f.z*dd);
+  C.position.lerp(camPos,1-Math.exp(-(drv?6.5:8)*dt));
+  const lookAhead=drv?2.5+carSpeed*4.0:2.5;
+  C.lookAt(PL.x+f.x*lookAhead,drv?1.25:1.15,PL.z+f.z*lookAhead);
   key.position.set(PL.x+8,18,PL.z+10);key.target.position.set(PL.x,0,PL.z);
   const tr=world.userData.train;if(tr){tr.position.x+=16*dt;if(tr.position.x>240)tr.position.x=-240;}
   curNear=null;curBench=null;const eb=$('ent');
