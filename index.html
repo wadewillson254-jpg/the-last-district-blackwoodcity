@@ -1614,6 +1614,50 @@ citStep=function(n,dt){
   }
   citStepCombatBaseV13(n,dt);
 };
+// Version 14: a lightweight, skippable cinematic debrief after the prologue.
+// It uses DOM overlays rather than extra 3D assets, keeping the scene inexpensive.
+let debriefV14=null,debriefTimerV14=null,debriefRunV14=0;
+function showChapterDebriefV14(){
+  const run=++debriefRunV14;
+  if(debriefTimerV14)clearTimeout(debriefTimerV14);
+  if(debriefV14)debriefV14.remove();
+  const panel=document.createElement('div');
+  panel.style.cssText='position:absolute;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;padding:18px 14px calc(24px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(2,5,12,.08),rgba(2,5,12,.88));font-family:system-ui;pointer-events:auto;';
+  const card=document.createElement('div');
+  card.style.cssText='width:min(560px,100%);background:rgba(8,13,23,.94);border:1px solid rgba(120,180,225,.55);border-radius:12px;padding:16px 17px;color:#f2f5fa;box-shadow:0 12px 40px #0009;';
+  const kicker=document.createElement('div');
+  kicker.textContent='BLACKWOOD CITY  ·  CHAPTER ONE';
+  kicker.style.cssText='font-size:10px;font-weight:800;letter-spacing:2px;color:#83c9ff;margin-bottom:8px;';
+  const title=document.createElement('div');
+  title.textContent='THE NIGHT IS NOT OVER';
+  title.style.cssText='font-size:19px;font-weight:900;letter-spacing:.6px;margin-bottom:9px;';
+  const line=document.createElement('div');
+  line.style.cssText='font-size:14px;line-height:1.55;min-height:48px;color:#e0e6ef;';
+  const footer=document.createElement('div');
+  footer.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;';
+  const progress=document.createElement('div');
+  progress.style.cssText='font-size:10px;color:#91a2b8;letter-spacing:1px;';
+  const skip=document.createElement('button');
+  skip.textContent='CONTINUE';
+  skip.style.cssText='border:1px solid #78b8e8;background:#17334a;color:white;border-radius:7px;padding:10px 16px;font-weight:800;font-size:11px;letter-spacing:1px;';
+  footer.append(progress,skip);card.append(kicker,title,line,footer);panel.append(card);$('play').appendChild(panel);debriefV14=panel;
+  const beats=[
+    ['01 / SAFEHOUSE','The sirens fade outside. Daniel locks the door and checks the evidence case.'],
+    ['02 / THE SECRET','Daniel: “That case contains names. People who own this city will do anything to get it back.”'],
+    ['03 / THE WARNING','A phone vibrates on the table. One message appears: “You were seen at the warehouse.”'],
+    ['04 / TO BE CONTINUED','The first night is over. Blackwood City has noticed you. Your next move will decide who survives.']
+  ];
+  let index=0;
+  const finish=()=>{if(run!==debriefRunV14)return;if(debriefTimerV14)clearTimeout(debriefTimerV14);panel.remove();if(debriefV14===panel)debriefV14=null;storyToast('CHAPTER ONE COMPLETE — Your next chapter awaits.');};
+  const advance=()=>{if(run!==debriefRunV14)return;if(index>=beats.length){finish();return;}progress.textContent=beats[index][0];line.textContent=beats[index][1];index++;debriefTimerV14=setTimeout(advance,3900);};
+  skip.addEventListener('click',finish);panel.addEventListener('click',e=>{if(e.target===panel)finish();});advance();
+}
+const setMissionStoryV14=setMission;
+setMission=function(i){
+  setMissionStoryV14(i);
+  if(i===7)showChapterDebriefV14();
+  else if(i===0&&debriefV14){debriefRunV14++;if(debriefTimerV14)clearTimeout(debriefTimerV14);debriefV14.remove();debriefV14=null;}
+};
 // Public API for the game: same builder, same saved data, same rig.
 window.TLD={KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:()=>({PL,cars,cits,STORY})};
 })();
