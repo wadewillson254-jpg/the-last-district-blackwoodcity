@@ -2068,6 +2068,62 @@ playStep=function(dt){
 const tldDebugBaseV22=window.TLD.debug;
 window.TLD.debug=()=>({...tldDebugBaseV22(),shops:{ammoCounterReady:ammoShopReadyV22,ammo:pistolAmmo}});
 
+// Version 23: Blackwood Courier — repeatable timed-feeling delivery side job.
+let courierV23={ready:false,stage:0,cooldown:0,completed:0,marker:null,button:null,pulse:0};
+const courierPickupV23={x:60,z:-60},courierDropV23={x:-120,z:60};
+function makeCourierMarkerV23(x,z){
+  const g=new THREE.Group();g.position.set(x,.08,z);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.18,.07,8,28),new THREE.MeshBasicMaterial({color:0x64d9ff,transparent:true,opacity:.92}));
+  ring.rotation.x=Math.PI/2;g.add(ring);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.035,.16,2.4,9,1,true),new THREE.MeshBasicMaterial({color:0x64d9ff,transparent:true,opacity:.25,depthWrite:false}));
+  beam.position.y=1.25;g.add(beam);world.add(g);return {g,ring,beam};
+}
+function setCourierMarkerV23(x,z){
+  if(courierV23.marker){world.remove(courierV23.marker.g);courierV23.marker.g.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+  courierV23.marker=makeCourierMarkerV23(x,z);
+}
+function initCourierV23(){
+  if(courierV23.ready||!worldInit)return;
+  courierV23.ready=true;setCourierMarkerV23(courierPickupV23.x,courierPickupV23.z);
+  const b=document.createElement('button');b.id='courierJobV23';b.textContent='START COURIER JOB';
+  b.style.cssText='position:absolute;left:50%;transform:translateX(-50%);bottom:calc(26px + env(safe-area-inset-bottom,0px));z-index:7;display:none;border:1px solid #75dfff;border-radius:9px;background:#12394bed;color:#effbff;padding:13px 18px;font:900 12px system-ui;letter-spacing:.5px;box-shadow:0 5px 20px #0009;touch-action:manipulation;';
+  b.addEventListener('click',()=>{
+    if(!courierV23.ready||drv||PL.seat||insideBuilding||insideSafehouse)return;
+    if(courierV23.stage===0){
+      if(courierV23.cooldown>0){storyToast('COURIER DISPATCH IS PREPARING ANOTHER JOB');return;}
+      if(Math.hypot(PL.x-courierPickupV23.x,PL.z-courierPickupV23.z)>4.8)return;
+      courierV23.stage=1;setCourierMarkerV23(courierDropV23.x,courierDropV23.z);
+      storyToast('COURIER PACKAGE COLLECTED — DELIVER IT TO THE EASTERN DEPOT');
+    }else if(Math.hypot(PL.x-courierDropV23.x,PL.z-courierDropV23.z)<4.8){
+      courierV23.stage=0;courierV23.completed++;courierV23.cooldown=35;
+      addCash(300,'COURIER DELIVERY');setCourierMarkerV23(courierPickupV23.x,courierPickupV23.z);
+      storyToast('DELIVERY COMPLETE · JOBS FINISHED: '+courierV23.completed);
+    }
+  });
+  $('play').appendChild(b);courierV23.button=b;
+}
+function stepCourierV23(dt){
+  if(!playing||!worldInit)return;
+  initCourierV23();if(!courierV23.ready)return;
+  courierV23.cooldown=Math.max(0,courierV23.cooldown-dt);
+  courierV23.pulse+=dt;
+  if(courierV23.marker){
+    courierV23.marker.ring.rotation.z+=dt*.7;
+    courierV23.marker.beam.material.opacity=.18+Math.sin(courierV23.pulse*2.2)*.07;
+  }
+  const target=courierV23.stage===1?courierDropV23:courierPickupV23;
+  const close=!drv&&!PL.seat&&!insideBuilding&&!insideSafehouse&&Math.hypot(PL.x-target.x,PL.z-target.z)<4.8;
+  if(courierV23.button){
+    courierV23.button.textContent=courierV23.stage===1?'DELIVER PACKAGE · EARN $300':'START COURIER JOB';
+    courierV23.button.style.display=close&&(courierV23.stage===1||courierV23.cooldown<=0)?'block':'none';
+  }
+}
+const playStepCourierBaseV23=playStep;
+playStep=function(dt){
+  playStepCourierBaseV23(dt);
+  stepCourierV23(dt);
+};
+
 // Public API for the game: same builder, same saved data, same rig.
 window.TLD={KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:()=>({PL,cars,cits,STORY})};
 })();
