@@ -1974,6 +1974,53 @@ const tldDebugBaseV20=window.TLD.debug;
 window.TLD.debug=()=>({...tldDebugBaseV20(),sideActivity:{stashesRemaining:tldStashesV20.length,stashesCollected:tldStashesCollectedV20.length}});
 // The small weapon meshes are attached only to hostile NPCs; civilian and
 // player character rigs remain unchanged.
+// Version 21: Blackwood Auto Works — a usable roadside vehicle repair service.
+let garageV21=null,garageReadyV21=false,garageButtonV21=null,garagePhaseV21=0;
+function initGarageV21(){
+  if(garageReadyV21||!worldInit)return;
+  garageReadyV21=true;
+  const root=new THREE.Group();root.position.set(0,0,60);
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(2.25,2.5,.12,20),mat('#1b2930',.65,.25));base.position.y=.06;root.add(base);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.72,.075,8,32),new THREE.MeshBasicMaterial({color:0x42d6a0,transparent:true,opacity:.9}));
+  ring.rotation.x=Math.PI/2;ring.position.y=.18;root.add(ring);
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,2.5,8),mat('#48545c',.45,.5));post.position.set(0,1.25,0);root.add(post);
+  const sign=new THREE.Mesh(new THREE.BoxGeometry(1.25,.62,.12),mat('#183b35',.42,.3));sign.position.set(0,2.42,0);root.add(sign);
+  const cross=new THREE.Mesh(new THREE.BoxGeometry(.18,.72,.04),new THREE.MeshBasicMaterial({color:0x66f0b0}));cross.position.set(0,2.42,.09);root.add(cross);
+  const crossBar=new THREE.Mesh(new THREE.BoxGeometry(.72,.18,.04),new THREE.MeshBasicMaterial({color:0x66f0b0}));crossBar.position.set(0,2.42,.09);root.add(crossBar);
+  const light=new THREE.PointLight(0x36e6a0,1.1,10);light.position.y=2.4;root.add(light);
+  world.add(root);garageV21={root,ring,light,x:0,z:60};
+  garageButtonV21=document.createElement('button');
+  garageButtonV21.id='garageRepairV21';garageButtonV21.textContent='REPAIR VEHICLE · $100';
+  garageButtonV21.style.cssText='position:absolute;left:50%;transform:translateX(-50%);bottom:calc(26px + env(safe-area-inset-bottom,0px));z-index:5;display:none;border:1px solid #71e6b5;border-radius:9px;background:#123d32ed;color:#eafff5;padding:13px 17px;font:800 12px system-ui;letter-spacing:.5px;box-shadow:0 5px 20px #0009;touch-action:manipulation;';
+  garageButtonV21.addEventListener('click',()=>{
+    if(!drv||!garageV21||Math.hypot(drv.x-garageV21.x,drv.z-garageV21.z)>7||Math.abs(drv.v)>2.5)return;
+    ensureVehicleDamageV16(drv);
+    if(drv.hp>=100){storyToast('VEHICLE ALREADY IN GOOD CONDITION');return;}
+    if(playerCash<100){storyToast('NOT ENOUGH CASH · REPAIR COST $100');return;}
+    playerCash-=100;drv.hp=100;drv.v=0;
+    if(drv._damageFx){drv._damageFx.fx.visible=false;drv._damageFx.flame.intensity=0;drv._damageFx.smokeMat.opacity=.58;}
+    if(drv._damageFx)drv._damageFx.fx.children.slice(0,5).forEach(p=>p.visible=false);
+    updateStatusHUD();storyToast('VEHICLE FULLY REPAIRED · −$100');
+  });
+  $('play').appendChild(garageButtonV21);
+  storyToast('BLACKWOOD AUTO WORKS ADDED — REPAIR DAMAGED CARS HERE');
+}
+function stepGarageV21(dt){
+  if(!playing||!worldInit)return;
+  initGarageV21();
+  if(!garageV21)return;
+  garagePhaseV21+=dt;
+  garageV21.ring.rotation.z+=dt*.65;
+  garageV21.light.intensity=.8+Math.sin(garagePhaseV21*2.5)*.3;
+  const close=!!(drv&&Math.hypot(drv.x-garageV21.x,drv.z-garageV21.z)<7&&Math.abs(drv.v)<2.5);
+  if(garageButtonV21)garageButtonV21.style.display=close?'block':'none';
+}
+const playStepGarageBaseV21=playStep;
+playStep=function(dt){
+  playStepGarageBaseV21(dt);
+  stepGarageV21(dt);
+};
+
 // Public API for the game: same builder, same saved data, same rig.
 window.TLD={KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:()=>({PL,cars,cits,STORY})};
 })();
