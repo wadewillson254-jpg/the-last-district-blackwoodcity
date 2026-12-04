@@ -337,6 +337,65 @@ input[type=text]{width:100%;background:#232a36;border:1px solid var(--line);colo
  playStep=function(dt){oldAimCamera(dt);if(window.TLD_ACTIONS&&window.TLD_ACTIONS.aim()&&!drv&&!PL.seat){PL.yaw=view.yaw;PL.face=view.yaw;}};
  window.TLD_V43={startupScopeFixed:true,mobileRenderScale:.68,aimLookSensitivity:.0038};
 })();
+
+/* Version 44: touch camera routing, persistent chapter-two GPS, and compact mobile controls. */
+(function installV44(){
+ const s=document.createElement('style');
+ s.textContent=`
+ /* The right half of the play screen is the camera-look pad; keep it below controls. */
+ #zr{z-index:1!important;left:48%!important;width:52%!important;bottom:0!important;height:72%!important;touch-action:none!important}
+ #zl{z-index:1!important;left:0!important;width:46%!important;bottom:0!important;height:72%!important;touch-action:none!important}
+ #walkActions{left:10px!important;right:auto!important;bottom:calc(112px + env(safe-area-inset-bottom,0px))!important;top:auto!important;flex-direction:row!important;gap:6px!important;z-index:14!important}
+ #walkActions #punchb{display:none!important}
+ #walkActions .action,#walkActions button{width:42px!important;min-width:42px!important;height:40px!important;min-height:40px!important;padding:2px!important;font-size:10px!important}
+ #actionDockV36{right:10px!important;left:auto!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;top:auto!important;gap:5px!important;z-index:15!important}
+ #actionDockV36 button{width:44px!important;min-width:44px!important;height:42px!important;min-height:42px!important;padding:2px!important;font-size:10px!important}
+ #navigation{right:8px!important;top:8px!important;width:104px!important;padding:4px!important;z-index:8!important}
+ #mm{width:84px!important;height:84px!important}
+ #navHint,#navLegend{display:none!important}
+ #missionPanel{left:8px!important;top:8px!important;bottom:auto!important;width:min(210px,48vw)!important;max-height:82px!important;padding:6px 8px!important;overflow:hidden!important;z-index:7!important}
+ #missionPanel .mp-kicker{font-size:7px!important;margin-bottom:2px!important}
+ #missionName{font-size:10px!important}
+ #missionText{font-size:9px!important;line-height:1.2!important;margin-top:2px!important}
+ #missionProgress{margin-top:4px!important}
+ #statusHUD{top:8px!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;gap:3px!important;z-index:8!important}
+ #statusHUD .stat{min-width:54px!important;padding:4px 6px!important}
+ #statusHUD .stat small{font-size:7px!important}
+ #statusHUD .stat b{font-size:11px!important}
+ #weaponHUD{left:8px!important;top:96px!important;max-width:140px!important;font-size:9px!important}
+ #tldVoicePanel{left:8px!important;bottom:8px!important;transform:scale(.68)!important;transform-origin:left bottom!important;z-index:7!important}
+ #tldVoiceCaption{max-width:62vw!important;font-size:9px!important}
+ #tldMissionNavV40{left:8px!important;top:calc(88px + env(safe-area-inset-top,0px))!important;right:auto!important;max-width:45vw!important;min-width:0!important;font-size:8px!important;z-index:8!important}
+ #driveControls{right:8px!important;bottom:8px!important;z-index:15!important;grid-template-columns:repeat(2,52px)!important;grid-template-rows:44px 44px!important;gap:4px!important}
+ #driveControls button{min-width:52px!important;min-height:44px!important;padding:2px!important;font-size:10px!important}
+ #ent{z-index:16!important;bottom:8px!important}
+ @media(orientation:landscape){
+  #walkActions{left:10px!important;bottom:10px!important}
+  #navigation{width:94px!important}
+  #mm{width:76px!important;height:76px!important}
+  #missionPanel{width:190px!important}
+ }
+ `;
+ document.head.appendChild(s);
+ const nav=$('navigation'),map=$('mm');
+ function keepMissionGPS(){
+   if(!nav||!playing)return;
+   const t=objectiveTarget();
+   if(STORY.index>=8&&t){
+     nav.style.display='block';
+     if(map)map.style.display='block';
+     const names={8:'MAYA · CENTRAL PLAZA',9:'EASTERN SERVICE ROAD',10:'ENCRYPTED DRIVE',11:'SAFEHOUSE',12:'SAFEHOUSE'};
+     const name=names[STORY.index]||'MISSION OBJECTIVE';
+     const d=Math.round(Math.hypot(t[0]-PL.x,t[1]-PL.z));
+     const head=$('navHead');if(head){head.innerHTML='<span>GPS · '+name+'</span><span id="navDistance">'+d+' m</span>';}
+   }
+ }
+ const baseStep=playStep;
+ playStep=function(dt){baseStep(dt);keepMissionGPS();};
+ const baseSetMission=setMission;
+ setMission=function(i){baseSetMission(i);if(i>=8){selectedNavTargetV32=null;lastNavMissionV32=STORY.index;keepMissionGPS();}};
+ window.TLD_V44={aimLookPad:'right-side-touch-zone',plazaGPS:'persistent while chapter two active',mayaRadius:8.5,compactHUD:true};
+})();
 </script>
 <script>if(!window.THREE){document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" onerror="document.getElementById(\'err\').style.display=\'flex\'"><\/script>');}</script>
 <script>if(!window.THREE){document.getElementById('err').style.display='flex';}</script>
@@ -1266,8 +1325,8 @@ $('zl').addEventListener('pointerdown',e=>{e.target.setPointerCapture(e.pointerI
 $('zl').addEventListener('pointermove',e=>{if(e.pointerId!==jp)return;let dx=e.clientX-jo.x,dy=e.clientY-jo.y;const l=Math.hypot(dx,dy),m=50;if(l>m){dx*=m/l;dy*=m/l;}PL.jx=dx/m;PL.jy=dy/m;knob.style.left=(35+dx)+'px';knob.style.top=(35+dy)+'px';});
 const jend=e=>{if(e.pointerId!==jp)return;jp=null;PL.jx=PL.jy=0;joy.style.display='none';knob.style.left=knob.style.top='35px';};
 $('zl').addEventListener('pointerup',jend);$('zl').addEventListener('pointercancel',jend);$('zl').addEventListener('lostpointercapture',jend);
-$('zr').addEventListener('pointerdown',e=>{e.target.setPointerCapture(e.pointerId);cp={id:e.pointerId,x:e.clientX};});
-$('zr').addEventListener('pointermove',e=>{if(cp&&e.pointerId===cp.id){PL.yaw-=(e.clientX-cp.x)*.008;cp.x=e.clientX;}});
+$('zr').addEventListener('pointerdown',e=>{e.target.setPointerCapture(e.pointerId);cp={id:e.pointerId,x:e.clientX,y:e.clientY};});
+$('zr').addEventListener('pointermove',e=>{if(cp&&e.pointerId===cp.id){const dx=e.clientX-cp.x,dy=e.clientY-(cp.y??e.clientY);if(window.TLD_ACTIONS&&window.TLD_ACTIONS.aim()){view.yaw-=dx*.0038;view.tyaw=view.yaw;view.pitch=Math.max(-.28,Math.min(.72,view.pitch+dy*.0028));PL.yaw=view.yaw;PL.face=view.yaw;}else{PL.yaw-=dx*.008;view.yaw=PL.yaw;view.tyaw=view.yaw;}cp.x=e.clientX;cp.y=e.clientY;}});
 const cend=e=>{if(cp&&e.pointerId===cp.id)cp=null;};$('zr').addEventListener('pointerup',cend);$('zr').addEventListener('pointercancel',cend);$('zr').addEventListener('lostpointercapture',cend);
 const holdButton=(id,key)=>{const el=$(id);const down=e=>{e.preventDefault();e.stopPropagation();try{el.setPointerCapture(e.pointerId);}catch(_){}CAR_INPUT[key]=1;el.classList.add('on');};const up=e=>{e.preventDefault();CAR_INPUT[key]=0;el.classList.remove('on');};el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);};
 holdButton('accelerate','throttle');holdButton('reverse','reverse');holdButton('brake','brake');holdButton('steerL','left');holdButton('steerR','right');
@@ -1348,7 +1407,7 @@ function objectiveTarget(){
   if(lastNavMissionV32!==STORY.index){lastNavMissionV32=STORY.index;selectedNavTargetV32=null;}
   if(selectedNavTargetV32)return [selectedNavTargetV32.x,selectedNavTargetV32.z];
   const targets=[[27,-14],[34,-14],[-120,-120],[-112,-120],[-108,-120],[34,-14],[SAFE.x,SAFE.z],[SAFE.x,SAFE.z],[30,39],[120,95],[120,120],[SAFE.x,SAFE.z],[SAFE.x,SAFE.z]];
-  const t=targets[STORY.index];return t||null;
+  const t=targets[STORY.index];if(STORY.index===8)return [30,39];if(STORY.index===9)return [120,95];if(STORY.index===10)return [120,120];if(STORY.index===11||STORY.index===12)return [SAFE.x,SAFE.z];return t||null;
 }
 function drawCityMapV32(){
  const c=$('cityMapCanvasV32'),ctx=c.getContext('2d');if(!ctx)return;
@@ -2115,7 +2174,7 @@ playStep=function(dt){
   if(!playing||STORY.index<8)return;
   if(!chapterTwoStartedV15)startChapterTwoV15();
   const x=PL.x,z=PL.z;
-  if(STORY.index===8&&mayaV15&&Math.hypot(x-mayaV15.x,z-mayaV15.z)<4.5&&!drv&&!insideBuilding&&!insideSafehouse){
+  if(STORY.index===8&&mayaV15&&Math.hypot(x-mayaV15.x,z-mayaV15.z)<8.5&&!drv&&!insideBuilding&&!insideSafehouse){
     setMission(9);
   }else if(STORY.index===9&&drv&&Math.hypot(x-120,z-95)<12){
     exitCar();setMission(10);
