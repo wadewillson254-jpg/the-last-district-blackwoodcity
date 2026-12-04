@@ -1336,6 +1336,34 @@ const v11Label=document.createElement('div');v11Label.textContent='CINEMATIC CIT
 // Direct story launch: no character creator, no setup screen, no return-to-creator flow.
 view.ty=view.tty;startPrologue();requestAnimationFrame(loop);
 
+// Version 12: automatic checkpoints and safe background pause.
+function autoSaveV12(){
+  if(!playing)return false;
+  try{
+    const data={
+      version:9,x:PL.x,z:PL.z,yaw:PL.yaw,face:PL.face,
+      health:playerHealth,cash:playerCash,ammo:pistolAmmo,weapon:pistolOwned,
+      mission:STORY.index,crime:STORY.crime,tod,rewardPaid:!!STORY.rewardPaid,
+      autosavedAt:Date.now()
+    };
+    localStorage.setItem(V9_SAVE,JSON.stringify(data));
+    return true;
+  }catch(e){return false;}
+}
+const setMissionBeforeV12=setMission;
+setMission=function(i){
+  setMissionBeforeV12(i);
+  autoSaveV12();
+};
+// Keep the latest checkpoint if the player closes the tab or switches apps.
+addEventListener('pagehide',()=>{autoSaveV12();});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+    autoSaveV12();
+    pauseV9(true);
+  }
+});
+
 // Public API for the game: same builder, same saved data, same rig.
 window.TLD={KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:()=>({PL,cars,cits,STORY})};
 })();
