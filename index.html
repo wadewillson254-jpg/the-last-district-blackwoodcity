@@ -1338,7 +1338,7 @@ trafficMgr=function(){
   oldTrafficMgr();
   if(STORY.crime>0){
     for(const c of cars)if(c.ai&&c.kind==='police'&&!c.roadblock){c.chase=true;c.vmax=Math.max(c.vmax,18+STORY.crime*2);}
-    policeRoadblockCooldown=Math.max(0,policeRoadblockCooldown-(1/30));
+    policeRoadblockCooldown=Math.max(0,policeRoadblockCooldown-.8);
     if(STORY.crime>=4&&policeRoadblockCooldown<=0){deployPoliceRoadblock();policeRoadblockCooldown=42;}
   }else policeRoadblockCooldown=0;
 };
