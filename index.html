@@ -970,19 +970,51 @@ function walkStep(dt){
 function carHits(c,nx,nz){const sn=Math.sin(c.h),cs=Math.cos(c.h),hw=c.g.userData.hw*.9,hl=c.g.userData.hl;
   for(const sx of [-1,0,1])for(const sz of [-1,0,1]){const lx=sx*hw,lz=sz*hl,wx=nx+lx*cs+lz*sn,wz=nz-lx*sn+lz*cs;if(hitsBox(wx,wz)||carBlocks(wx,wz,c)||Math.abs(wx)>212||Math.abs(wz)>212)return true;}return false;}
 function driveStep(dt){
-  const c=drv,thr=CAR_INPUT.throttle-CAR_INPUT.reverse,st=CAR_INPUT.right-CAR_INPUT.left;
-  if(thr>.05)c.v+=(c.v<0?24:12)*thr*dt;else if(thr<-.05)c.v+=(c.v>.3?-22:-8)*(-thr)*dt;else c.v-=Math.sign(c.v)*Math.min(Math.abs(c.v),3.5*dt);
-  c.v=Math.max(-7,Math.min(PL.run?34:24,c.v));c.v-=c.v*.12*dt;
-  // Positive right input turns toward +X when driving forward.
-  // Reverse steering naturally inverts because the car is moving backward.
-  c.h+=st*1.7*Math.min(1,Math.abs(c.v)/5)*(c.v>=0?1:-1)*dt;
+  const c=drv,forward=CAR_INPUT.throttle,back=CAR_INPUT.reverse;
+  const st=CAR_INPUT.right-CAR_INPUT.left;
+  const braking=typeof handbrake!=='undefined'&&handbrake;
+  // Separate pedals: pressing the opposite direction brakes first, then reverses.
+  if(forward>.05){
+    if(c.v<-.25)c.v=Math.min(0,c.v+30*forward*dt);
+    else c.v+=14*forward*dt;
+  }else if(back>.05){
+    if(c.v>.25)c.v=Math.max(0,c.v-32*back*dt);
+    else c.v-=9*back*dt;
+  }else{
+    const rolling=braking?8.5:1.8;
+    const aero=.012*c.v*Math.abs(c.v);
+    c.v-=Math.sign(c.v)*Math.min(Math.abs(c.v),(rolling+Math.abs(aero))*dt);
+  }
+  // Handbrake sharply scrubs speed; normal drag rises naturally at high speed.
+  if(braking)c.v-=Math.sign(c.v)*Math.min(Math.abs(c.v),11*dt);
+  c.v=Math.max(-9,Math.min(30,c.v));
+  c.v-=c.v*.018*dt;
+  // Steering builds with road speed; handbrake permits a tighter, looser turn.
+  const speedFactor=Math.min(1,Math.abs(c.v)/7);
+  const steerRate=braking?2.15:1.65;
+  c.h+=st*steerRate*speedFactor*(c.v>=0?1:-1)*dt;
   const nx=c.x+Math.sin(c.h)*c.v*dt,nz=c.z+Math.cos(c.h)*c.v*dt;
-  if(carHits(c,nx,nz)){c.v*=-.16;c.g.userData.inner.rotation.x=.08;}else{c.x=nx;c.z=nz;}
+  if(carHits(c,nx,nz)){
+    c.v=Math.abs(c.v)>8?-Math.sign(c.v)*Math.min(2,Math.abs(c.v)*.08):0;
+    c.g.userData.inner.rotation.x=.12;
+  }else{c.x=nx;c.z=nz;}
   PL.x=c.x;PL.z=c.z;c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.h;
   const u=c.g.userData,sn=Math.sin(c.h),cs=Math.cos(c.h);
-  u.wheels.forEach((w,i)=>w.rotation.x+=u.wdir[i]*c.v*dt/.34);u.front.forEach(f=>f.rotation.y=-st*.4);
-  const sp=Math.min(1,Math.abs(c.v)/12);u.inner.rotation.x+=(-thr*.025*sp-u.inner.rotation.x)*.2;u.inner.rotation.z+=(st*.03*sp-u.inner.rotation.z)*.2;engSet(c.v);
-  if(Math.abs(c.v)>1.5)for(const n of cits){if(!n.g.visible)continue;const dx=n.x-c.x,dz=n.z-c.z,lx=dx*cs-dz*sn,lz=dx*sn+dz*cs;if(Math.abs(lx)<u.hw+.5&&Math.abs(lz)<u.hl+.5){const s=lx>=0?1:-1;n.x+=cs*s*1.2;n.z-=sn*s*1.2;if(n.mode!=='flee'&&!n.fixed){if(n.poi){n.poi.occ=null;n.poi=null;}n.mode='flee';n.t=1.6;n.fl=s;n.fcx=cs;n.fcz=-sn;}c.v*=.85;}}
+  u.wheels.forEach((w,i)=>w.rotation.x+=u.wdir[i]*c.v*dt/.34);
+  u.front.forEach(f=>f.rotation.y=-st*.42);
+  const sp=Math.min(1,Math.abs(c.v)/12);
+  u.inner.rotation.x+=(-forward*.025*sp+back*.018*sp-u.inner.rotation.x)*Math.min(1,dt*7);
+  u.inner.rotation.z+=(st*.03*sp-u.inner.rotation.z)*Math.min(1,dt*7);
+  engSet(c.v);
+  if(Math.abs(c.v)>1.5)for(const n of cits){
+    if(!n.g.visible)continue;
+    const dx=n.x-c.x,dz=n.z-c.z,lx=dx*cs-dz*sn,lz=dx*sn+dz*cs;
+    if(Math.abs(lx)<u.hw+.5&&Math.abs(lz)<u.hl+.5){
+      const side=lx>=0?1:-1;n.x+=cs*side*1.2;n.z-=sn*side*1.2;
+      if(n.mode!=='flee'&&!n.fixed){if(n.poi){n.poi.occ=null;n.poi=null;}n.mode='flee';n.t=1.6;n.fl=side;n.fcx=cs;n.fcz=-sn;}
+      c.v*=.85;
+    }
+  }
 }
 let crowdResolveT=0;
 function playStep(dt){
