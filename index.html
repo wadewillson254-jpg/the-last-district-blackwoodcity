@@ -1182,6 +1182,27 @@ function citMgr(){for(let i=cits.length-1;i>=0;i--){const n=cits[i];if(!n.fixed&
   let cnt=cits.filter(c=>!c.fixed).length,t=0;while(cnt<16&&t++<28){const i=Math.floor(Math.random()*NR),j=Math.floor(Math.random()*NR),s=Math.floor(Math.random()*8),N=nodes[nid(i,j,s)],d=Math.hypot(N.x-PL.x,N.z-PL.z);if(d<30||d>110)continue;spawnCit(citLook(),N.x,N.z,nid(i,j,s));cnt++;}}
 buildCity();
 
+// Version 33: small persistent groups make the plaza and park feel inhabited.
+const citMgrBaseV33=citMgr;let ambientGroupsV33=false;
+citMgr=function(){
+ citMgrBaseV33();
+ if(ambientGroupsV33||!worldInit)return;
+ ambientGroupsV33=true;
+ const spots=[
+  [20,20],[40,20],[20,40],[40,40],   // central plaza visitors
+  [-40,-20],[-20,-40]                // park visitors
+ ];
+ spots.forEach((p,i)=>{
+  const look=citLook();
+  if(i%3===0){look.topColor='#b94f46';look.bottomColor='#283a50';}
+  else if(i%3===1){look.topColor='#3d8b76';look.bottomColor='#242a34';}
+  else {look.topColor='#d0a24c';look.bottomColor='#34323c';}
+  const n=spawnCit(look,p[0],p[1],nearestNode(p[0],p[1]),true);
+  n.name=i<4?'Plaza Visitor':'Park Visitor';
+  n.face=(i%2?Math.PI:0);
+ });
+};
+
 const joy=$('joy'),knob=$('knob');let jp=null,jo={x:0,y:0},cp=null;
 $('zl').addEventListener('pointerdown',e=>{e.target.setPointerCapture(e.pointerId);jp=e.pointerId;jo={x:e.clientX,y:e.clientY};joy.style.display='block';joy.style.left=(e.clientX-55)+'px';joy.style.top=(e.clientY-55)+'px';});
 $('zl').addEventListener('pointermove',e=>{if(e.pointerId!==jp)return;let dx=e.clientX-jo.x,dy=e.clientY-jo.y;const l=Math.hypot(dx,dy),m=50;if(l>m){dx*=m/l;dy*=m/l;}PL.jx=dx/m;PL.jy=dy/m;knob.style.left=(35+dx)+'px';knob.style.top=(35+dy)+'px';});
