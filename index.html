@@ -301,6 +301,24 @@ input[type=text]{width:100%;background:#232a36;border:1px solid var(--line);colo
 <script>if(!window.THREE){document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" onerror="document.getElementById(\'err\').style.display=\'flex\'"><\/script>');}</script>
 <script>if(!window.THREE){document.getElementById('err').style.display='flex';}</script>
 <script>
+/* Startup diagnostics: show browser exceptions instead of leaving a black screen. */
+(function(){
+  function showStartupError(message){
+    const panel=document.getElementById('err');
+    if(!panel)return;
+    panel.style.display='flex';panel.style.background='#160d12';panel.style.color='#fff';panel.style.zIndex='99999';panel.innerHTML='';
+    const card=document.createElement('div');
+    card.style.cssText='max-width:92vw;padding:20px;border:1px solid #ff777766;border-radius:14px;background:#24151c;text-align:left;overflow-wrap:anywhere';
+    const title=document.createElement('div');title.textContent='THE LAST DISTRICT — STARTUP ERROR';title.style.cssText='font-weight:900;color:#ff9a8f;margin-bottom:10px';
+    const detail=document.createElement('pre');detail.textContent=String(message||'Unknown startup error');detail.style.cssText='white-space:pre-wrap;font:12px/1.5 monospace;color:#fff';
+    const hint=document.createElement('p');hint.textContent='Please send this error text to ChatGPT so the exact problem can be fixed.';hint.style.cssText='font-size:12px;color:#d8c5cc;margin:12px 0 0';
+    card.append(title,detail,hint);panel.appendChild(card);
+  }
+  window.addEventListener('error',function(e){showStartupError((e.message||'Script error')+'\\n'+(e.filename||'')+':'+(e.lineno||0)+':'+(e.colno||0));});
+  window.addEventListener('unhandledrejection',function(e){const r=e.reason;showStartupError('Unhandled promise rejection: '+(r&&r.stack||r));});
+})();
+</script>
+<script>
 (function(){
 'use strict';
 if(!window.THREE)return;
