@@ -542,7 +542,7 @@ addEventListener('resize',fit);
 const ptr=new Map();let pinch=0;
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size===2){const p=[...ptr.values()];pinch=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);}});
 cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
-  if(ptr.size===1){view.tyaw=view.yaw-=(e.clientX-p.x)*.012;view.pitch=Math.max(-.2,Math.min(.9,view.pitch+(e.clientY-p.y)*.006));}
+  if(ptr.size===1){const sens=typeof aimV36!=='undefined'&&aimV36?.0032:.0055;view.tyaw=view.yaw-=(e.clientX-p.x)*sens;view.pitch=Math.max(-.2,Math.min(.9,view.pitch+(e.clientY-p.y)*(typeof aimV36!=='undefined'&&aimV36?.0022:.0038)));}
   p.x=e.clientX;p.y=e.clientY;
   if(ptr.size===2){const q=[...ptr.values()];const d=Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y);view.tdist=Math.max(1.3,Math.min(8,view.tdist*(pinch/d)));if(view.tdist<2.6)view.tty=1.55*A.height;pinch=d;}});
 const up=e=>{ptr.delete(e.pointerId);};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
@@ -1105,7 +1105,7 @@ function spawnTraffic(dmin,dmax){
     const c=spawnCar(sp,x,z,HDG[idx],false,null,true);Object.assign(c,{idx,ni,nj,turn:null,dec:false,vmax:m<6?15:m===8?9.5:9+Math.random()*3,v:5});return;}
 }
 function trafficMgr(){for(let i=cars.length-1;i>=0;i--){const c=cars[i];if(c.ai&&(c.dead||(Math.hypot(c.x-PL.x,c.z-PL.z)>180&&!c.chase)))killCar(i);}
-  let n=cars.filter(c=>c.ai).length,t=0;while(n<8&&t++<8){spawnTraffic(70,140);n=cars.filter(c=>c.ai).length;}
+  let n=cars.filter(c=>c.ai).length,t=0;while(n<11&&t++<12){spawnTraffic(70,140);n=cars.filter(c=>c.ai).length;}
   if(drv&&Math.abs(drv.v)>24)for(const c of cars)if(c.ai&&c.kind==='police'&&!c.chase&&Math.hypot(c.x-drv.x,c.z-drv.z)<50){c.chase=true;c.vmax=22;c._pursuitGap=999;toast('Police: pull over!');}
   for(const c of cars)if(c.chase){
     const gap=Math.hypot(c.x-PL.x,c.z-PL.z);
@@ -1129,7 +1129,7 @@ function nextLink(n){const N=nodes[n.node];let ls=N.links.filter(l=>l.to!==n.pre
   const l=ls[Math.min(i,ls.length-1)],to=nodes[l.to],dx=to.x-N.x,dz=to.z-N.z,dl=Math.hypot(dx,dz)||1;n.cur=l;n.sx=N.x;n.sz=N.z;n.dir=[dx/dl,dz/dl];
   if(l.cross&&!pedOK(l.cross,N.i,N.j))n.mode='wait';else if(n.mode==='wait')n.mode='walk';}
 function spawnCit(look,x,z,node,fixed){const g=buildCharacter(look);g.position.set(x,0,z);world.add(g);
-  const n={g,x,z,vx:0,vz:0,face:Math.random()*6.28,at:Math.random()*9,node,prev:-1,cur:null,dir:[0,1],sx:x,sz:z,lane:Math.random()<.5?.6:-.6,sp:1.2+Math.random()*.5,mode:fixed?'fixed':'walk',need:'none',nt:6+Math.random()*25,t:0,poi:null,fixed:!!fixed,name:'',line:''};
+  const n={g,x,z,vx:0,vz:0,face:Math.random()*6.28,at:Math.random()*9,node,prev:-1,cur:null,dir:[0,1],sx:x,sz:z,lane:Math.random()<.5?.6:-.6,sp:(Math.random()<.28?1.05+Math.random()*.25:1.75+Math.random()*.65),hp:50,maxHp:50,mode:fixed?'fixed':'walk',need:'none',nt:6+Math.random()*25,t:0,poi:null,fixed:!!fixed,name:'',line:''};
   cits.push(n);if(!fixed)nextLink(n);return n;}
 function seekPoi(n){const e=n.cur.edge,u=(n.x-n.sx)*n.dir[0]+(n.z-n.sz)*n.dir[1];for(const p of e.pois){if(p.type!==n.need||p.occ)continue;const pu=(p.x-n.sx)*n.dir[0]+(p.z-n.sz)*n.dir[1];if(pu>u+.5&&pu<u+14){n.poi=p;p.occ=n;n.mode='goto';return;}}}
 function beginAct(n){const p=n.poi;if(p.type==='sit'){n.mode='sit';n.t=25+Math.random()*50;n.x=p.x;n.z=p.z;n.face=p.face;}else if(p.type==='shop'){n.mode='inside';n.t=12+Math.random()*30;n.g.visible=false;p.occ=null;n.poi=null;}else if(p.type==='bin'){n.mode='act';n.act='trash';n.t=2.5;}else{n.mode='act';n.act='drink';n.t=6;}}
@@ -1197,7 +1197,7 @@ function resolveCits(){for(let i=0;i<cits.length;i++){const a=cits[i];if(!a.g.vi
     else if(d2<2.5&&a.mode==='walk'&&b.mode==='walk'&&a.need==='none'&&b.need==='none'&&Math.random()<.004){a.mode=b.mode='talk';a.t=b.t=7+Math.random()*9;a.pt=b;b.pt=a;}}
   if(!PL.seat&&!drv){const dx=a.x-PL.x,dz=a.z-PL.z,d2=dx*dx+dz*dz;if(d2<.5184&&d2>1e-6&&a.mode!=='sit'&&!a.fixed){const d=Math.sqrt(d2),o=.72-d;a.x+=dx/d*o;a.z+=dz/d*o;}}}}
 function citMgr(){for(let i=cits.length-1;i>=0;i--){const n=cits[i];if(!n.fixed&&Math.hypot(n.x-PL.x,n.z-PL.z)>150&&(n.mode==='walk'||n.mode==='wait'))killCit(i);}
-  let cnt=cits.filter(c=>!c.fixed).length,t=0;while(cnt<16&&t++<28){const i=Math.floor(Math.random()*NR),j=Math.floor(Math.random()*NR),s=Math.floor(Math.random()*8),N=nodes[nid(i,j,s)],d=Math.hypot(N.x-PL.x,N.z-PL.z);if(d<30||d>110)continue;spawnCit(citLook(),N.x,N.z,nid(i,j,s));cnt++;}}
+  let cnt=cits.filter(c=>!c.fixed).length,t=0;while(cnt<22&&t++<40){const i=Math.floor(Math.random()*NR),j=Math.floor(Math.random()*NR),s=Math.floor(Math.random()*8),N=nodes[nid(i,j,s)],d=Math.hypot(N.x-PL.x,N.z-PL.z);if(d<30||d>110)continue;spawnCit(citLook(),N.x,N.z,nid(i,j,s));cnt++;}}
 buildCity();
 
 // Version 33: small persistent groups make the plaza and park feel inhabited.
@@ -1392,7 +1392,7 @@ const camPos=new THREE.Vector3();
 function walkStep(dt){
   PL.jump=Math.max(0,PL.jump-dt);PL.punch=Math.max(0,PL.punch-dt);
   if(PL.seat){if(Math.abs(PL.jx)+Math.abs(PL.jy)>.5){$('ent').onclick();return;}char.position.set(PL.x,0,PL.z);char.rotation.y=PL.face;animT+=dt;animateCharacter(char,'sit',animT,1);return;}
-  const f={x:Math.sin(PL.yaw),z:Math.cos(PL.yaw)},r={x:-f.z,z:f.x},ix=PL.jx,iz=-PL.jy,mag=Math.min(1,Math.hypot(ix,iz)),sp=(PL.run?8.4:4.5)*mag;
+  const f={x:Math.sin(PL.yaw),z:Math.cos(PL.yaw)},r={x:-f.z,z:f.x},ix=PL.jx,iz=-PL.jy,mag=Math.min(1,Math.hypot(ix,iz)),sp=(PL.run?10.2:5.8)*mag;
   const dx=f.x*iz+r.x*ix,dz=f.z*iz+r.z*ix,dl=Math.hypot(dx,dz)||1,a=1-Math.exp(-10*dt);
   PL.vx+=(dx/dl*sp-PL.vx)*a;PL.vz+=(dz/dl*sp-PL.vz)*a;
   let nx=PL.x+PL.vx*dt,nz=PL.z+PL.vz*dt;
@@ -1488,16 +1488,19 @@ function playStep(dt){
   // Vehicle chase camera pulls back and lifts with speed; reverse yaw is already
   // flipped above, so the same follow rig looks toward the road behind the car.
   const carSpeed=drv?Math.min(1,Math.abs(drv.v)/28):0;
-  const aimMode=!!(typeof aimV36!=='undefined'&&aimV36&&!drv&&!PL.seat),dist=drv?9.2+carSpeed*2.0:(aimMode?.18:6.0),hgt=drv?3.8+carSpeed*.45:(aimMode?1.62:3.55);
+  const aimMode=!!(typeof aimV36!=='undefined'&&aimV36&&!drv&&!PL.seat),dist=drv?9.2+carSpeed*2.0:(aimMode?.12:6.0),hgt=drv?3.8+carSpeed*.45:(aimMode?1.62:3.55);
   let dd=dist;
   while(dd>2&&hitsBox(PL.x-f.x*dd,PL.z-f.z*dd))dd-=.5;
   const camHeight=hgt*(dd/dist)+.6;
-  camPos.set(PL.x-f.x*dd,aimMode?1.62:camHeight,PL.z-f.z*dd);
-  C.position.lerp(camPos,1-Math.exp(-(aimMode?13:drv?6.5:8)*dt));
+  if(aimMode){PL.yaw=view.yaw;PL.face=view.yaw;camPos.set(PL.x,1.62,PL.z);}
+  else camPos.set(PL.x-f.x*dd,camHeight,PL.z-f.z*dd);
+  C.position.lerp(camPos,1-Math.exp(-(aimMode?8:drv?6.5:8)*dt));
+  const lookYaw=aimMode?view.yaw:PL.yaw,lookPitch=aimMode?view.pitch:0;
   const lookAhead=aimMode?18:drv?2.5+carSpeed*4.0:2.5;
-  C.lookAt(PL.x+f.x*lookAhead,aimMode?1.58:drv?1.25:1.15,PL.z+f.z*lookAhead);
-  const targetFov=aimMode?34:48;if(Math.abs(C.fov-targetFov)>.1){C.fov+=(targetFov-C.fov)*(1-Math.exp(-10*dt));C.updateProjectionMatrix();}
+  C.lookAt(PL.x+Math.sin(lookYaw)*lookAhead,aimMode?1.62+Math.sin(lookPitch)*8:drv?1.25:1.15,PL.z+Math.cos(lookYaw)*lookAhead);
+  const targetFov=aimMode?43:48;if(Math.abs(C.fov-targetFov)>.1){C.fov+=(targetFov-C.fov)*(1-Math.exp(-7*dt));C.updateProjectionMatrix();}
   if(char&&aimMode)char.visible=false;else if(char&&!drv&&!PL.seat)char.visible=true;
+  if(window.TLD_FP_HANDS_V42)window.TLD_FP_HANDS_V42.visible=aimMode;
   key.position.set(PL.x+8,18,PL.z+10);key.target.position.set(PL.x,0,PL.z);
   const tr=world.userData.train;if(tr){tr.position.x+=16*dt;if(tr.position.x>240)tr.position.x=-240;}
   curNear=null;curBench=null;const eb=$('ent');
@@ -2660,16 +2663,28 @@ rim.intensity=.34;
     if(ch===char&&ownedV36[activeV36]&&!drv&&!PL.seat){attachGun();setArmPose();}
   };
   function shoot(){
-    const w=def();if(!ownedV36[activeV36]||drv||PL.seat||insideBuilding||insideSafehouse){storyToast('Weapon unavailable here.');return;}
-    if(fireV36>0)return;
-    if((ammoV36[activeV36]||0)<=0){storyToast('OUT OF AMMO · VISIT THE ARMORY');return;}
+    const w=def();if(!ownedV36[activeV36]||drv||PL.seat||insideBuilding||insideSafehouse){storyToast('WEAPON UNAVAILABLE');return;}
+    if(fireV36>0)return;if((ammoV36[activeV36]||0)<=0){storyToast('OUT OF AMMO · VISIT THE ARMORY');return;}
     fireV36=w.rate;ammoV36[activeV36]--;saveInv();updateWeaponHUD();
-    const facing=PL.face,range=activeV36==='shotgun'?17:activeV36==='rifle'?42:activeV36==='smg'?28:24;
+    const facing=aimV36?view.yaw:PL.face,range=activeV36==='shotgun'?17:activeV36==='rifle'?42:activeV36==='smg'?28:24;
     let target=null,best=range;
-    for(const n of cits){if(!n.g.visible||n.mode==='down')continue;const dx=n.x-PL.x,dz=n.z-PL.z,d=Math.hypot(dx,dz);if(d>.5&&d<best){const a=Math.atan2(dx,dz),delta=Math.abs(wrapA(a-facing));if(delta<(aimV36 ? 0.32 : 0.19)){best=d;target=n;}}}
-    if(target){target.hp=Math.max(0,(target.hp??100)-w.damage);target.mode=target.hp<=0?'down':'flee';target.t=target.hp<=0?6:3;const dx=target.x-PL.x,dz=target.z-PL.z,l=Math.hypot(dx,dz)||1;target.fcx=dx/l;target.fcz=dz/l;target.vx=target.fcx*3.8;target.vz=target.fcz*3.8;target.g.position.y=.08;if(target.hp<=0)target.g.visible=false;raiseWanted('Gunfire reported',2);storyToast(target.hp<=0?'TARGET DOWN':'TARGET HIT');}
-    else storyToast('SHOT FIRED');
-    if(char&&char.userData.rig){char.userData.rig.arm[1].rotation.x-=.13;char.userData.rig.torso.rotation.x-=.025;}
+    for(const n of cits){if(!n.g.visible||n.mode==='down'||n.mode==='inside')continue;const dx=n.x-PL.x,dz=n.z-PL.z,d=Math.hypot(dx,dz);if(d>.5&&d<best){const a=Math.atan2(dx,dz),delta=Math.abs(wrapA(a-facing));if(delta<(aimV36?.105:.13)){best=d;target=n;}}}
+    const fx=Math.sin(facing),fz=Math.cos(facing),muzzle=new THREE.Vector3(PL.x+fx*.65,aimV36?1.55:1.35,PL.z+fz*.65);
+    const end=target?new THREE.Vector3(target.x,target.g.position.y+1.05,target.z):new THREE.Vector3(PL.x+fx*range,1.45,PL.z+fz*range);
+    const geo=new THREE.BufferGeometry().setFromPoints([muzzle,end]),line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xffdf83,transparent:true,opacity:.95}));
+    world.add(line);setTimeout(()=>{world.remove(line);geo.dispose();line.material.dispose();},95);
+    if(window.TLD_FP_HANDS_V42)window.TLD_FP_HANDS_V42.userData.recoil=.12;
+    if(target){
+      if(target.hp==null){target.maxHp=target.hostile||target.storyEnemy||/gang|villain|enemy|thug|guard|red king/i.test(target.name||'')?65:50;target.hp=target.maxHp;}
+      const max=target.maxHp||50;target.hp=Math.max(0,target.hp-w.damage);
+      target.mode=target.hp<=0?'down':'flee';target.t=target.hp<=0?6:3;
+      const dx=target.x-PL.x,dz=target.z-PL.z,l=Math.hypot(dx,dz)||1;target.fcx=dx/l;target.fcz=dz/l;target.vx=target.fcx*3.8;target.vz=target.fcz*3.8;target.g.position.y=.08;
+      target.hitFlash=.18;
+      if(target.hp<=0){target.g.visible=false;storyToast('TARGET DOWN');}
+      else storyToast('HIT · '+target.hp+'/'+max+' HP');
+      raiseWanted('Gunfire reported',2);
+    }else storyToast('SHOT FIRED');
+    if(char&&char.userData.rig){char.userData.rig.arm[1].rotation.x-=.2;char.userData.rig.torso.rotation.x-=.035;}
   }
   $('aimV36').onclick=()=>{aimV36=!aimV36;updateWeaponHUD();};
   $('shootV36').onclick=shoot;
@@ -2832,6 +2847,60 @@ rim.intensity=.34;
  const baseStep=playStep;
  playStep=function(dt){baseStep(dt);g.visible=!!aimV36&&!drv&&!PL.seat;};
  window.TLD_FIRST_PERSON_V41={weaponAttached:true};
+})();
+
+
+/* Version 42: symbolic touch HUD, slower aim sensitivity, first-person hands, population and combat feedback. */
+(function installV42(){
+ const style=document.createElement('style');
+ style.textContent=`
+ #actionDockV36{display:flex!important;flex-direction:column;gap:7px!important;right:12px!important;bottom:calc(94px + env(safe-area-inset-bottom,0px))!important;z-index:18!important}
+ #actionDockV36 button{width:54px!important;height:48px!important;min-width:54px!important;padding:3px!important;border-radius:14px!important;font-size:0!important;display:flex;align-items:center;justify-content:center;background:#152334ee!important;border:1px solid #ffffff55!important;box-shadow:0 3px 9px #0008}
+ #actionDockV36 button:before{font-size:23px;line-height:1}
+ #aimV36:before{content:'◎'}#shootV36:before{content:'✦'}#armoryOpenV36:before{content:'▤'}
+ #actionDockV36 button:after{font-size:8px;letter-spacing:.6px;color:#dce7f3}
+ #aimV36:after{content:'AIM'}#shootV36:after{content:'FIRE'}#armoryOpenV36:after{content:'GUNS'}
+ #walkActions button,#driveControls button{font-size:0!important;min-width:48px!important;min-height:48px!important;border-radius:14px!important;display:flex;align-items:center;justify-content:center}
+ #walkActions button:before,#driveControls button:before{font-size:23px;line-height:1}
+ #walkActions button:after,#driveControls button:after{font-size:8px;font-weight:900;letter-spacing:.5px}
+ #zl:before{content:'◉'}#zr:before{content:'↗'}#ent:before{content:'↔'}
+ #driveControls .steer:first-child:before{content:'◀'}#driveControls .steer:last-child:before{content:'▶'}
+ #driveControls .gas:before{content:'▲'}#driveControls .brake:before{content:'■'}#driveControls .reverse:before{content:'▼'}
+ #driveControls .gas:after{content:'GAS'}#driveControls .brake:after{content:'BRAKE'}#driveControls .reverse:after{content:'REV'}
+ #walkActions #run:before{content:'»'}#walkActions #jump:before{content:'↑'}#walkActions #punch:before{content:'✊'}
+ #walkActions #run:after{content:'RUN'}#walkActions #jump:after{content:'JUMP'}#walkActions #punch:after{content:'HIT'}
+ #tldMissionNavV40{font-size:10px!important;max-width:65%!important;padding:5px 8px!important}
+ #tldVoicePanel,#voicePanel,#tldVoiceControls{transform:scale(.82);transform-origin:left bottom}
+ #tldAimReticleV42{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22px;height:22px;z-index:21;pointer-events:none;display:none}
+ #tldAimReticleV42:before,#tldAimReticleV42:after{content:'';position:absolute;background:#e8f7e9;box-shadow:0 0 3px #000}
+ #tldAimReticleV42:before{width:2px;height:22px;left:10px;top:0}
+ #tldAimReticleV42:after{height:2px;width:22px;left:0;top:10px}
+ #aimV36.aiming{background:#477c55!important;box-shadow:0 0 12px #70e99b!important}
+ @media(orientation:landscape){#actionDockV36{right:12px!important;bottom:90px!important}}
+ `;
+ document.head.appendChild(style);
+ const ret=document.createElement('div');ret.id='tldAimReticleV42';$('play').appendChild(ret);
+ const fp=new THREE.Group();fp.name='FirstPersonArmsAndWeaponV42';fp.visible=false;
+ const skin=new THREE.MeshStandardMaterial({color:0x9b674b,roughness:.82}),sleeve=new THREE.MeshStandardMaterial({color:0x26394d,roughness:.9}),metal=new THREE.MeshStandardMaterial({color:0x242a31,metalness:.65,roughness:.35});
+ function box(parent,mat,x,y,z,sx,sy,sz){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);m.position.set(x,y,z);parent.add(m);return m;}
+ function limb(parent,mat,x,y,z,len,rad,rot){const m=new THREE.Mesh(new THREE.CylinderGeometry(rad*.82,rad,len,10),mat);m.position.set(x,y,z);m.rotation.z=rot||0;parent.add(m);return m;}
+ // Camera-space sleeves, forearms, hands and a compact pistol silhouette.
+ limb(fp,sleeve,-.23,-.31,-.57,.42,.085,-.55);limb(fp,skin,-.13,-.19,-.66,.27,.065,-.55);
+ limb(fp,sleeve,.22,-.31,-.57,.42,.085,.55);limb(fp,skin,.12,-.19,-.66,.27,.065,.55);
+ box(fp,metal,0,-.12,-.73,.09,.10,.42);box(fp,metal,0,-.20,-.65,.07,.17,.10);
+ box(fp,metal,0,-.065,-.78,.045,.035,.30);
+ const handL=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),skin);handL.position.set(-.045,-.17,-.68);fp.add(handL);
+ const handR=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),skin);handR.position.set(.045,-.17,-.68);fp.add(handR);
+ fp.position.set(0,0,0);C.add(fp);window.TLD_FP_HANDS_V42=fp;
+ const oldAimClick=$('aimV36').onclick;
+ $('aimV36').onclick=()=>{aimV36=!aimV36;updateWeaponHUD();$('aimV36').classList.toggle('aiming',aimV36);ret.style.display=aimV36?'block':'none';fp.visible=aimV36;};
+ const oldUpdate=updateWeaponHUD;
+ updateWeaponHUD=function(){oldUpdate();$('aimV36').classList.toggle('aiming',!!aimV36);};
+ const oldPlay=playStep;
+ playStep=function(dt){oldPlay(dt);if(fp.visible){const r=fp.userData.recoil||0;fp.position.z=Math.min(.07,r);fp.position.y=-Math.min(.04,r*.5);fp.userData.recoil=Math.max(0,r-dt*.8);}};
+ // Smooth, varied pedestrian pace; some stroll, others move briskly.
+ for(const n of cits){if(!n.fixed)n.sp=Math.random()<.3?1.05+Math.random()*.25:1.7+Math.random()*.65;if(n.hp==null){n.hp=50;n.maxHp=50;}}
+ window.TLD_V42={aim:()=>aimV36,population:()=>({cars:cars.filter(c=>c.ai).length,pedestrians:cits.length}),setHealth:(n,h)=>{if(n){n.hp=h;n.maxHp=h;}}};
 })();
 
 window.TLD=Object.assign(window.TLD||{}, {KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:window.TLD&&typeof window.TLD.debug==='function'?window.TLD.debug:()=>({PL,cars,cits,STORY})});
