@@ -2814,6 +2814,26 @@ rim.intensity=.34;
  window.TLD_HUD_V41={aim:()=>!!aimV36,layout:'compact',camera:'smooth first-person aim zoom'};
 })();
 
+
+/* Version 41b: visible first-person weapon model while the player body is hidden. */
+(function attachFirstPersonWeaponV41(){
+ const g=new THREE.Group();
+ const metal=new THREE.MeshStandardMaterial({color:0x252b32,metalness:.72,roughness:.34});
+ const grip=new THREE.MeshStandardMaterial({color:0x17191d,roughness:.88});
+ function part(x,y,z,w,h,d,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o;}
+ part(0,0,0,.105,.105,.28,metal);
+ part(0,.045,-.14,.055,.055,.18,metal);
+ part(0,-.105,.075,.075,.17,.095,grip);
+ part(0,.058,-.055,.025,.012,.12,grip);
+ const sight=part(0,.068,-.10,.025,.018,.025,metal);
+ g.position.set(.31,-.28,-.58);g.rotation.set(-.08,.03,.02);g.visible=false;C.add(g);
+ const oldShoot=$('shootV36').onclick;
+ $('shootV36').onclick=function(){oldShoot.call(this);if(g.visible){g.position.z=-.52;g.rotation.x=-.18;setTimeout(()=>{g.position.z=-.58;g.rotation.x=-.08;},85);}};
+ const baseStep=playStep;
+ playStep=function(dt){baseStep(dt);g.visible=!!aimV36&&!drv&&!PL.seat;};
+ window.TLD_FIRST_PERSON_V41={weaponAttached:true};
+})();
+
 window.TLD=Object.assign(window.TLD||{}, {KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:window.TLD&&typeof window.TLD.debug==='function'?window.TLD.debug:()=>({PL,cars,cits,STORY})});
 })();
 
