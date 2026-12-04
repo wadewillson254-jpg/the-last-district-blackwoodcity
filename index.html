@@ -703,7 +703,7 @@ function buildRoads(){
   const gm=new THREE.MeshStandardMaterial({map:gt_,color:0xc0c2b4,roughness:1,metalness:0,envMapIntensity:.05});const gnd=new THREE.Mesh(new THREE.PlaneGeometry(460,460),gm);gnd.rotation.x=-Math.PI/2;gnd.receiveShadow=true;world.add(gnd);
   const asphalt=cvs(256,256,(x,W,H)=>{x.fillStyle='#343b45';x.fillRect(0,0,W,H);let seed=19;for(let i=0;i<5200;i++){seed=(seed*1664525+1013904223)>>>0;const px=seed%W;seed=(seed*1664525+1013904223)>>>0;const py=seed%H;const v=70+(seed%80);x.fillStyle=`rgba(${v},${v+4},${v+9},${.05+(seed%10)/100})`;x.fillRect(px,py,1+(seed%3),1+(seed%2));}x.strokeStyle='rgba(9,14,20,.32)';x.lineWidth=2;x.beginPath();x.moveTo(24,30);x.lineTo(38,62);x.lineTo(31,91);x.moveTo(190,150);x.lineTo(174,173);x.lineTo(181,207);x.stroke();});asphalt.wrapS=asphalt.wrapT=THREE.RepeatWrapping;asphalt.repeat.set(3,22);asphalt.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());
   const road=new THREE.MeshStandardMaterial({map:asphalt,color:0x555b62,roughness:.92,metalness:0,envMapIntensity:.08}),edge=poly('#555b56',3),patch=new THREE.MeshStandardMaterial({map:asphalt,color:0x4a5057,roughness:.95,metalness:0,envMapIntensity:.05}),dash=cvs(16,64,(x,W,H)=>{x.fillStyle='rgba(0,0,0,0)';x.clearRect(0,0,W,H);x.fillStyle='#f6f2d8';x.fillRect(5,10,6,26);});dash.wrapS=dash.wrapT=THREE.RepeatWrapping;dash.repeat.set(1,55);
-  const dm=new THREE.MeshBasicMaterial({map:dash,transparent:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),zb=cvs(128,32,(x,W,H)=>{x.fillStyle='#1d2026';x.fillRect(0,0,W,H);x.fillStyle='#bfc0b5';for(let k=0;k<8;k++);x.fillRect(k*16+3,0,10,H);}),zm=new THREE.MeshBasicMaterial({map:zb,polygonOffset:true,polygonOffsetFactor:-7,polygonOffsetUnits:-7});
+  const dm=new THREE.MeshBasicMaterial({map:dash,transparent:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),zb=cvs(128,32,(x,W,H)=>{x.fillStyle='#1d2026';x.fillRect(0,0,W,H);x.fillStyle='#bfc0b5';for(let k=0;k<8;k++)x.fillRect(k*16+3,0,10,H);}),zm=new THREE.MeshBasicMaterial({map:zb,polygonOffset:true,polygonOffsetFactor:-7,polygonOffsetUnits:-7});
   ROADS.forEach(r=>{flat(road,r,0,12,440,.02);flat(road,0,r,440,12,.02);flat(edge,r-5.7,0,.14,440,.03);flat(edge,r+5.7,0,.14,440,.03);flat(edge,0,r-5.7,440,.14,.03);flat(edge,0,r+5.7,440,.14,.03);
     flat(dm,r,0,.3,440,.04);const d2=flat(dm,0,r,.3,440,.04);d2.rotation.z=Math.PI/2;});
   for(let i=0;i<NR;i++)for(let j=0;j<NR;j++){const cx=ROADS[i],cz=ROADS[j];flat(patch,cx,cz,12.2,12.2,.05);
@@ -719,16 +719,18 @@ function buildRoads(){
   const curbMat=new THREE.MeshStandardMaterial({color:0x41484a,roughness:1,metalness:0});
   const sidewalk=(x,z,w,d)=>{flat(walkMat,x,z,w,d,.045);};
   const curb=(x,z,w,d)=>{flat(curbMat,x,z,w,d,.052);};
-  for(let i=0;i<ROADS.length-1;i++){
-    const lo=ROADS[i]+6.6,hi=ROADS[i+1]-6.6,len=hi-lo,mid=(lo+hi)/2;
-    for(const side of [-1,1]){
-      const x=ROADS[i]*0+ROADS[i]; // road axis coordinate
-      sidewalk(x+side*7.85,mid,3.0,len);
-      curb(x+side*6.34,mid,.13,len);
-      curb(x+side*9.34,mid,.10,len);
-      sidewalk(mid,ROADS[i]+side*7.85,len,3.0);
-      curb(mid,ROADS[i]+side*6.34,len,.13);
-      curb(mid,ROADS[i]+side*9.34,len,.10);
+  for(let roadIndex=0;roadIndex<ROADS.length;roadIndex++){
+    const roadLine=ROADS[roadIndex];
+    for(let segment=0;segment<ROADS.length-1;segment++){
+      const lo=ROADS[segment]+6.6,hi=ROADS[segment+1]-6.6,len=hi-lo,mid=(lo+hi)/2;
+      for(const side of [-1,1]){
+        sidewalk(roadLine+side*7.85,mid,3.0,len);
+        curb(roadLine+side*6.34,mid,.13,len);
+        curb(roadLine+side*9.34,mid,.10,len);
+        sidewalk(mid,roadLine+side*7.85,len,3.0);
+        curb(mid,roadLine+side*6.34,len,.13);
+        curb(mid,roadLine+side*9.34,len,.10);
+      }
     }
   }
 }
