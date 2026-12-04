@@ -2021,6 +2021,53 @@ playStep=function(dt){
   stepGarageV21(dt);
 };
 
+// Version 22: Blackwood Ammunition Counter — buy sidearm ammunition in the city.
+let ammoShopV22=null,ammoShopReadyV22=false,ammoShopButtonV22=null,ammoShopPulseV22=0;
+function initAmmoShopV22(){
+  if(ammoShopReadyV22||!worldInit)return;
+  ammoShopReadyV22=true;
+  const root=new THREE.Group();root.position.set(-60,0,0);
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(1.75,1.95,.12,18),mat('#202a35',.65,.25));base.position.y=.06;root.add(base);
+  const postMat=mat('#3b4855',.48,.35),panelMat=mat('#25313c',.42,.5);
+  const post=new THREE.Mesh(new THREE.BoxGeometry(.16,2.1,.16),postMat);post.position.set(-.72,1.05,0);root.add(post);
+  const canopy=new THREE.Mesh(new THREE.BoxGeometry(2.1,.16,1.25),mat('#263b4c',.42,.3));canopy.position.set(0,2.12,0);root.add(canopy);
+  const counter=new THREE.Mesh(new THREE.BoxGeometry(1.8,.78,.62),panelMat);counter.position.set(0,.62,-.12);root.add(counter);
+  const sign=new THREE.Mesh(new THREE.BoxGeometry(1.55,.48,.09),mat('#512c2a',.5,.25));sign.position.set(0,1.62,.39);root.add(sign);
+  const letters=new THREE.Mesh(new THREE.BoxGeometry(.95,.08,.035),new THREE.MeshBasicMaterial({color:0xffc47b}));letters.position.set(0,1.66,.445);root.add(letters);
+  const lamp=new THREE.PointLight(0xffa65c,.9,8);lamp.position.set(0,2.1,.2);root.add(lamp);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.28,.055,7,28),new THREE.MeshBasicMaterial({color:0xffb36b,transparent:true,opacity:.8}));
+  ring.rotation.x=Math.PI/2;ring.position.y=.16;root.add(ring);
+  world.add(root);ammoShopV22={root,x:-60,z:0,ring,lamp};
+  ammoShopButtonV22=document.createElement('button');ammoShopButtonV22.id='ammoShopV22';ammoShopButtonV22.textContent='BUY AMMO · $40';
+  ammoShopButtonV22.style.cssText='position:absolute;left:50%;transform:translateX(-50%);bottom:calc(26px + env(safe-area-inset-bottom,0px));z-index:6;display:none;border:1px solid #ffc17e;border-radius:9px;background:#4a2c1bed;color:#fff4e8;padding:13px 18px;font:900 12px system-ui;letter-spacing:.5px;box-shadow:0 5px 20px #0009;touch-action:manipulation;';
+  ammoShopButtonV22.addEventListener('click',()=>{
+    if(!ammoShopV22||drv||PL.seat||insideBuilding||insideSafehouse||Math.hypot(PL.x-ammoShopV22.x,PL.z-ammoShopV22.z)>4.6)return;
+    if(pistolAmmo>=72){storyToast('SIDEARM AMMUNITION IS ALREADY FULL');return;}
+    if(playerCash<40){storyToast('NOT ENOUGH CASH · AMMO PACK COSTS $40');return;}
+    playerCash-=40;pistolAmmo=Math.min(72,pistolAmmo+18);
+    updateStatusHUD();const hud=$('weaponHUD');if(hud)hud.textContent='SIDEARM · '+pistolAmmo;
+    storyToast('AMMUNITION RESTOCKED · +18 ROUNDS');
+  });
+  $('play').appendChild(ammoShopButtonV22);
+  storyToast('BLACKWOOD AMMO COUNTER OPEN — RESTOCK YOUR SIDEARM');
+}
+function stepAmmoShopV22(dt){
+  if(!playing||!worldInit)return;
+  initAmmoShopV22();if(!ammoShopV22)return;
+  ammoShopPulseV22+=dt;
+  ammoShopV22.ring.rotation.z+=dt*.5;
+  ammoShopV22.lamp.intensity=.7+Math.sin(ammoShopPulseV22*2)*.2;
+  const close=!drv&&!PL.seat&&!insideBuilding&&!insideSafehouse&&Math.hypot(PL.x-ammoShopV22.x,PL.z-ammoShopV22.z)<4.6;
+  if(ammoShopButtonV22)ammoShopButtonV22.style.display=close?'block':'none';
+}
+const playStepAmmoShopBaseV22=playStep;
+playStep=function(dt){
+  playStepAmmoShopBaseV22(dt);
+  stepAmmoShopV22(dt);
+};
+const tldDebugBaseV22=window.TLD.debug;
+window.TLD.debug=()=>({...tldDebugBaseV22(),shops:{ammoCounterReady:ammoShopReadyV22,ammo:pistolAmmo}});
+
 // Public API for the game: same builder, same saved data, same rig.
 window.TLD={KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:()=>({PL,cars,cits,STORY})};
 })();
