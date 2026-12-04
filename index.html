@@ -229,7 +229,7 @@ input[type=text]{width:100%;background:#232a36;border:1px solid var(--line);colo
 #navigation{left:auto!important;right:10px!important;top:10px!important;width:112px!important;padding:5px!important;z-index:6!important}
 #mm{width:96px!important;height:96px!important}
 #navHead{font-size:8px!important;letter-spacing:1px!important}
-#navHint{font-size:8px!important;white-space:normal!important;line-height:1.15!important}
+#navHint{font-size:8px!important;white-space:pre-line!important;line-height:1.15!important}
 #navLegend{font-size:7px!important;line-height:1.2!important}
 #walkActions{right:10px!important;bottom:10px!important;gap:7px!important;z-index:7!important}
 #walkActions .action{width:58px!important;height:48px!important;min-height:48px!important;font-size:12px!important}
@@ -2506,18 +2506,19 @@ const playStepTaxiBaseV24=playStep;
 playStep=function(dt){playStepTaxiBaseV24(dt);stepTaxiV24(dt);};
 
 
-// Version 36: cinematic recorded-voice playback, subtitles and voice mixing.
+// Version 37: generated character scene audio connected by direct MP3 URLs; scene subtitles and Maya preview.
 const TLD_VOICE_V36={
   audio:null,unlocked:false,volume:.9,current:null,queue:[],busy:false,enabled:true,
   lines:{
-    0:{character:'DANIEL',text:'You made it. Get in.',file:'daniel_001.mp3'},
-    1:{character:'DANIEL',text:'Keep your eyes open. This is not a normal delivery.',file:'daniel_002.mp3'},
-    2:{character:'DANIEL',text:'Warehouse is just ahead. Park near the entrance.',file:'daniel_003.mp3'},
-    3:{character:'CONTACT',text:'You are late. Do you have the package?',file:'contact_001.mp3'},
-    4:{character:'CONTACT',text:'Take it. And do not open it here.',file:'contact_002.mp3'},
-    5:{character:'DANIEL',text:'We have company! Move!',file:'daniel_004.mp3'},
-    6:{character:'DANIEL',text:'I know somewhere we can disappear.',file:'daniel_005.mp3'}
-  }
+    0:{character:'DANIEL',text:'You made it. Get in.\\nKeep your eyes open. This is not a normal delivery.\\nWarehouse is just ahead. Park near the entrance.\\nWe have company! Move!\\nI know somewhere we can disappear.',file:'https://resource2.heygen.ai/text_to_speech/a0999ac4b7ee48cc9e66ab92e8c5b4c4/a3a4aa242aaf431ea8ec2c4b3bb332fa/id=626e5d1100eb411084768fa4bc997902.mp3'},
+    1:{character:'DANIEL',text:'Keep your eyes open. This is not a normal delivery.',file:null},
+    2:{character:'DANIEL',text:'Warehouse is just ahead. Park near the entrance.',file:null},
+    3:{character:'CONTACT',text:'You are late. Do you have the package?\\nTake it. And do not open it here.',file:'https://resource2.heygen.ai/text_to_speech/a0999ac4b7ee48cc9e66ab92e8c5b4c4/b5c5b28db1ea408abc7d851202983bdb/id=e680a793656b41279176549af5d78b3a.mp3'},
+    4:{character:'CONTACT',text:'Take it. And do not open it here.',file:null},
+    5:{character:'DANIEL',text:'We have company! Move!',file:null},
+    6:{character:'DANIEL',text:'I know somewhere we can disappear.',file:null}
+  },
+  mayaScene:{character:'MAYA',text:'Daniel told me you might show up.\\nListen carefully. The people chasing you are not ordinary criminals.\\nWhatever was inside that package, someone is willing to kill to get it back.\\nMeet me at the plaza. Come alone. And whatever you do, don’t trust anyone.',file:'https://resource2.heygen.ai/text_to_speech/a0999ac4b7ee48cc9e66ab92e8c5b4c4/95d52e056b7b495dab8f090b44fa2ec4/id=02439fa8fe1248588e644fd8d5955d04.mp3'}
 };
 (function(){
   const style=document.createElement('style');
@@ -2525,7 +2526,7 @@ const TLD_VOICE_V36={
   document.head.appendChild(style);
   const play=$('play');if(!play)return;
   const cap=document.createElement('div');cap.id='tldVoiceCaption';cap.innerHTML='<div id="tldVoiceName"></div><div id="tldVoiceText"></div>';play.appendChild(cap);
-  const panel=document.createElement('div');panel.id='tldVoicePanel';panel.innerHTML='<button id="tldVoiceToggle" type="button">VOICE ON</button><input id="tldVoiceVolume" type="range" min="0" max="100" value="90" aria-label="Voice volume"><button id="tldVoiceSkip" type="button">SKIP</button>';play.appendChild(panel);
+  const panel=document.createElement('div');panel.id='tldVoicePanel';panel.innerHTML='<button id="tldVoiceToggle" type="button">VOICE ON</button><input id="tldVoiceVolume" type="range" min="0" max="100" value="90" aria-label="Voice volume"><button id="tldVoiceMaya" type="button">MAYA TEST</button><button id="tldVoiceSkip" type="button">SKIP</button>';play.appendChild(panel);
   const saved=Number(localStorage.getItem('tld_voice_volume_v36'));
   if(Number.isFinite(saved)&&saved>=0&&saved<=100)TLD_VOICE_V36.volume=saved/100;
   if(localStorage.getItem('tld_voice_enabled_v36')==='0')TLD_VOICE_V36.enabled=false;
@@ -2534,15 +2535,15 @@ const TLD_VOICE_V36={
   panelState();
   $('tldVoiceToggle').addEventListener('click',()=>{TLD_VOICE_V36.enabled=!TLD_VOICE_V36.enabled;localStorage.setItem('tld_voice_enabled_v36',TLD_VOICE_V36.enabled?'1':'0');if(!TLD_VOICE_V36.enabled)TLD_VOICE_V36.stop();panelState();});
   $('tldVoiceVolume').addEventListener('input',e=>{TLD_VOICE_V36.volume=Number(e.target.value)/100;localStorage.setItem('tld_voice_volume_v36',String(e.target.value));if(TLD_VOICE_V36.audio)TLD_VOICE_V36.audio.volume=TLD_VOICE_V36.volume;});
-  $('tldVoiceSkip').addEventListener('click',()=>TLD_VOICE_V36.stop());
+  $('tldVoiceSkip').addEventListener('click',()=>TLD_VOICE_V36.stop());\n  $('tldVoiceMaya').addEventListener('click',()=>{TLD_VOICE_V36.unlocked=true;TLD_VOICE_V36.stop();TLD_VOICE_V36.playMayaScene();});
   play.addEventListener('pointerdown',()=>{TLD_VOICE_V36.unlocked=true;},{once:true,capture:true});
 })();
 TLD_VOICE_V36.showSubtitle=function(character,text){const n=$('tldVoiceName'),t=$('tldVoiceText'),b=$('tldVoiceCaption');if(!n||!t||!b)return;n.textContent=String(character||'').toUpperCase();t.textContent=String(text||'');b.style.display=text?'block':'none';};
 TLD_VOICE_V36.stop=function(){if(this.audio){this.audio.pause();this.audio.currentTime=0;}this.queue.length=0;this.busy=false;this.current=null;this.showSubtitle('','');};
-TLD_VOICE_V36.play=function(character,text,file){if(!this.enabled)return false;this.showSubtitle(character,text);if(!file)return false;this.queue.push({character,text,file});this.next();return true;};
-TLD_VOICE_V36.next=function(){if(this.busy||!this.queue.length||!this.enabled)return;const item=this.queue.shift();this.current=item;this.busy=true;const audio=new Audio();this.audio=audio;audio.preload='auto';audio.volume=this.volume;audio.src='audio/voices/'+item.file;const finish=()=>{if(this.audio!==audio)return;this.busy=false;this.current=null;this.next();};audio.addEventListener('ended',finish,{once:true});audio.addEventListener('error',()=>{this.busy=false;this.current=null;this.showSubtitle(item.character,item.text);},{once:true});if(this.unlocked)audio.play().catch(()=>{this.busy=false;});};
+TLD_VOICE_V36.play=function(character,text,file){if(!this.enabled||!file)return false;this.showSubtitle(character,text);this.queue.push({character,text,file});this.next();return true;};
+TLD_VOICE_V36.next=function(){if(this.busy||!this.queue.length||!this.enabled)return;const item=this.queue.shift();this.current=item;this.busy=true;const audio=new Audio();this.audio=audio;audio.preload='auto';audio.volume=this.volume;audio.src=item.file.startsWith('http')?item.file:'audio/voices/'+item.file;const finish=()=>{if(this.audio!==audio)return;this.busy=false;this.current=null;this.next();};audio.addEventListener('ended',finish,{once:true});audio.addEventListener('error',()=>{this.busy=false;this.current=null;this.showSubtitle(item.character,item.text);},{once:true});if(this.unlocked)audio.play().catch(()=>{this.busy=false;});};
 TLD_VOICE_V36.register=function(id,character,text,file){this.lines[id]={character,text,file};};
-TLD_VOICE_V36.playLine=function(id){const l=this.lines[id];if(!l)return false;return this.play(l.character,l.text,l.file);};
+TLD_VOICE_V36.playLine=function(id){const l=this.lines[id];if(!l)return false;return this.play(l.character,l.text,l.file);};\nTLD_VOICE_V36.playMayaScene=function(){const l=this.mayaScene;return this.play(l.character,l.text,l.file);};
 window.TLDVoice=TLD_VOICE_V36;
 // Main story uses human-recorded files; there is deliberately no robotic TTS fallback.
 const setMissionVoiceBaseV36=setMission;
