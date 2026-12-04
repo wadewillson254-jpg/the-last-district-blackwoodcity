@@ -2649,7 +2649,7 @@ rim.intensity=.34;
     fireV36=w.rate;ammoV36[activeV36]--;saveInv();updateWeaponHUD();
     const facing=PL.face,range=activeV36==='shotgun'?17:activeV36==='rifle'?42:activeV36==='smg'?28:24;
     let target=null,best=range;
-    for(const n of cits){if(!n.g.visible||n.mode==='down')continue;const dx=n.x-PL.x,dz=n.z-PL.z,d=Math.hypot(dx,dz);if(d>.5&&d<best){const a=Math.atan2(dx,dz),delta=Math.abs(wrapA(a-facing));if(delta<(aimV36?.32:.19)){best=d;target=n;}}}
+    for(const n of cits){if(!n.g.visible||n.mode==='down')continue;const dx=n.x-PL.x,dz=n.z-PL.z,d=Math.hypot(dx,dz);if(d>.5&&d<best){const a=Math.atan2(dx,dz),delta=Math.abs(wrapA(a-facing));if(delta<(aimV36 ? 0.32 : 0.19)){best=d;target=n;}}}
     if(target){target.hp=Math.max(0,(target.hp??100)-w.damage);target.mode=target.hp<=0?'down':'flee';target.t=target.hp<=0?6:3;const dx=target.x-PL.x,dz=target.z-PL.z,l=Math.hypot(dx,dz)||1;target.fcx=dx/l;target.fcz=dz/l;target.vx=target.fcx*3.8;target.vz=target.fcz*3.8;target.g.position.y=.08;if(target.hp<=0)target.g.visible=false;raiseWanted('Gunfire reported',2);storyToast(target.hp<=0?'TARGET DOWN':'TARGET HIT');}
     else storyToast('SHOT FIRED');
     // Brief recoil on the procedural arms; visual weapon flash is intentionally lightweight.
