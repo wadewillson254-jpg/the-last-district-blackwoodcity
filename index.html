@@ -2506,27 +2506,16 @@ const playStepTaxiBaseV24=playStep;
 playStep=function(dt){playStepTaxiBaseV24(dt);stepTaxiV24(dt);};
 
 // Public API for the game: same builder, same saved data, same rig.
-window.TLD={KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:()=>({PL,cars,cits,STORY})};
-})();
-
-/* Version 25 legacy settings retained here; final graphics profile is Version 31 below. */
-R.setPixelRatio(Math.min(devicePixelRatio||1,MOBILE_GPU?0.62:1.2));
-R.toneMappingExposure=1.28;
-S.background=new THREE.Color(0x263b55);
-S.fog=new THREE.Fog(0x263b55,24,118);
-hemi.intensity=.82;
-rim.intensity=.38;
-
-/* Version 31: restore real mobile resolution, clear long-distance visibility and balanced exposure. */
+/* Version 35: apply graphics settings inside renderer scope. */
 R.setPixelRatio(Math.min(devicePixelRatio||1,MOBILE_GPU?0.98:1.25));
 R.toneMappingExposure=1.0;
 S.background=new THREE.Color(0x263b55);
 S.fog=new THREE.Fog(0x263b55,72,340);
 hemi.intensity=.72;
 rim.intensity=.34;
+window.TLD={KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:()=>({PL,cars,cits,STORY})};
+})();
+
 </script>
 </body>
 </html>
-/* Version 32: city life density tuning — controlled population and selectable destinations. */
-
-/* Version 34: startup fix — avoid accessing SAFE before its declaration; faster on-foot movement. */
