@@ -1280,7 +1280,7 @@ const mapPlacesV32=[
  {name:'First Meeting · Station',symbol:'S',x:27,z:-14,color:'#e5b84c'},
  {name:'Central Plaza',symbol:'P',x:30,z:39,color:'#62e9a0'},
  {name:'City Park',symbol:'T',x:-30,z:-30,color:'#70d68b'},
- {name:'Safehouse',symbol:'H',x:SAFE.x,z:SAFE.z,color:'#64b9ff'},
+ {name:'Safehouse',symbol:'H',x:22,z:34,color:'#64b9ff'},
  {name:'Warehouse',symbol:'W',x:-120,z:-120,color:'#f3a45b'},
  {name:'Eastern Service Road',symbol:'D',x:120,z:95,color:'#62e9e2'},
  {name:'Evidence Drop',symbol:'E',x:120,z:120,color:'#62e9e2'}
@@ -1374,7 +1374,7 @@ const camPos=new THREE.Vector3();
 function walkStep(dt){
   PL.jump=Math.max(0,PL.jump-dt);PL.punch=Math.max(0,PL.punch-dt);
   if(PL.seat){if(Math.abs(PL.jx)+Math.abs(PL.jy)>.5){$('ent').onclick();return;}char.position.set(PL.x,0,PL.z);char.rotation.y=PL.face;animT+=dt;animateCharacter(char,'sit',animT,1);return;}
-  const f={x:Math.sin(PL.yaw),z:Math.cos(PL.yaw)},r={x:-f.z,z:f.x},ix=PL.jx,iz=-PL.jy,mag=Math.min(1,Math.hypot(ix,iz)),sp=(PL.run?6.2:3.2)*mag;
+  const f={x:Math.sin(PL.yaw),z:Math.cos(PL.yaw)},r={x:-f.z,z:f.x},ix=PL.jx,iz=-PL.jy,mag=Math.min(1,Math.hypot(ix,iz)),sp=(PL.run?8.4:4.5)*mag;
   const dx=f.x*iz+r.x*ix,dz=f.z*iz+r.z*ix,dl=Math.hypot(dx,dz)||1,a=1-Math.exp(-10*dt);
   PL.vx+=(dx/dl*sp-PL.vx)*a;PL.vz+=(dz/dl*sp-PL.vz)*a;
   let nx=PL.x+PL.vx*dt,nz=PL.z+PL.vz*dt;
@@ -1395,7 +1395,7 @@ function walkStep(dt){
   }
   const spd=Math.hypot(PL.vx,PL.vz);
   if(spd>.4){let d=Math.atan2(PL.vx,PL.vz)-PL.face;d=Math.atan2(Math.sin(d),Math.cos(d));PL.face+=d*(1-Math.exp(-12*dt));}
-  char.position.set(PL.x,0,PL.z);char.rotation.y=PL.face;animT+=dt*Math.max(.6,spd/3.2);
+  char.position.set(PL.x,0,PL.z);char.rotation.y=PL.face;animT+=dt*Math.max(.6,spd/4.5);
   if(PL.jump>0){char.position.y=Math.sin((.55-PL.jump)/.55*Math.PI)*.85;animateCharacter(char,'jump',animT,1);}
   else if(PL.punch>0)animateCharacter(char,'punch',animT,1);
   else animateCharacter(char,spd<.4?'idle':spd>4.5?'run':'walk',animT,1);
@@ -2528,3 +2528,5 @@ rim.intensity=.34;
 </body>
 </html>
 /* Version 32: city life density tuning — controlled population and selectable destinations. */
+
+/* Version 34: startup fix — avoid accessing SAFE before its declaration; faster on-foot movement. */
