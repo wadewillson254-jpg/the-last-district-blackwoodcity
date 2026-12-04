@@ -2252,6 +2252,7 @@ playStep=function(dt){
   playStepSuppressionBaseV19(dt);
 };
 // Keep the public debug surface useful for checking the new combat state.
+window.TLD=window.TLD||{debug:()=>({PL,cars,cits,STORY})};
 const tldDebugBaseV19=window.TLD.debug;
 window.TLD.debug=()=>({...tldDebugBaseV19(),combat:{suppressedGang:cits.filter(n=>n.gang&&n.suppressedUntilV19>gt).length}});
 
@@ -2692,7 +2693,7 @@ rim.intensity=.34;
   window.TLD_ACTIONS={weapons:defs,inventory:()=>({owned:clone(ownedV36),ammo:clone(ammoV36),active:activeV36}),shoot,openArmory:()=>{renderArmory();panel.style.display='flex';}};
 })();
 
-window.TLD={KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:()=>({PL,cars,cits,STORY})};
+window.TLD=Object.assign(window.TLD||{}, {KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:window.TLD&&typeof window.TLD.debug==='function'?window.TLD.debug:()=>({PL,cars,cits,STORY})});
 })();
 
 </script>
