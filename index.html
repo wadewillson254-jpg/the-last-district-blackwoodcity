@@ -722,7 +722,18 @@ const lanePt=(idx,cx,cz,al)=>[cx+DIRV[idx][0]*al+LEFTV[idx][0]*3,cz+DIRV[idx][1]
 function aiStep(c,dt){
   const idx=c.idx,d=DIRV[idx],cx=ROADS[c.ni],cz=ROADS[c.nj],axis=idx%2?'x':'z';
   const along=(c.x-cx)*d[0]+(c.z-cz)*d[1],dStop=-11.5-along;let vt=c.vmax,tx,tz;
-  if(c.chase){tx=PL.x;tz=PL.z;vt=Math.min(26,Math.hypot(tx-c.x,tz-c.z)*1.2);}
+  if(c.chase){
+    // Police aim slightly ahead of a moving target instead of steering at its tail.
+    const targetSpeed=drv?drv.v:Math.hypot(PL.vx||0,PL.vz||0);
+    const targetYaw=drv?drv.h:PL.yaw;
+    const lead=Math.min(1.15,Math.max(.25,Math.hypot(PL.x-c.x,PL.z-c.z)/38));
+    tx=PL.x+Math.sin(targetYaw)*targetSpeed*lead;
+    tz=PL.z+Math.cos(targetYaw)*targetSpeed*lead;
+    const gap=Math.hypot(PL.x-c.x,PL.z-c.z);
+    const wanted=typeof STORY!=='undefined'?STORY.crime:1;
+    vt=Math.min(c.vmax||22, gap<7?Math.max(3,gap*.7):Math.min(29,17+wanted*2.2));
+    c._pursuitGap=gap;
+  }
   else{
     const st=lightState(axis,c.ni,c.nj);
     if(dStop>-.5&&st!=='G'){const need=c.v*c.v/10;if(dStop>need*.7-1.5||c.v<2)vt=Math.min(vt,Math.sqrt(Math.max(0,6*(dStop-1))));}
@@ -737,7 +748,9 @@ function aiStep(c,dt){
   for(const n of cits){if(!n.g.visible)continue;const dx=n.x-c.x,dz=n.z-c.z,f=dx*sn+dz*cs;if(f<0||f>10)continue;if(Math.abs(dx*cs-dz*sn)>1.6)continue;vt=Math.min(vt,Math.max(0,(f-c.hl-1.5)*1.2));}
   if(!drv&&!PL.seat){const dx=PL.x-c.x,dz=PL.z-c.z,f=dx*sn+dz*cs;if(f>0&&f<10&&Math.abs(dx*cs-dz*sn)<1.6)vt=Math.min(vt,Math.max(0,(f-c.hl-1.5)*1.2));}
   const err=wrapA(Math.atan2(tx-c.x,tz-c.z)-c.h);c.h+=Math.max(-1,Math.min(1,err*2.2))*Math.min(1,c.v/2.5)*dt*1.8;
-  c.v+=Math.max(-6*dt,Math.min(3.2*dt,vt-c.v));
+  const pursuit=c.chase;
+  const accel=pursuit?5.2:3.2,brake=pursuit?9:6;
+  c.v+=Math.max(-brake*dt,Math.min(accel*dt,vt-c.v));
   c.x+=Math.sin(c.h)*c.v*dt;c.z+=Math.cos(c.h)*c.v*dt;
   c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.h;const u=c.g.userData;u.wheels.forEach((w,i)=>w.rotation.x+=u.wdir[i]*c.v*dt/.34);u.front.forEach(f=>f.rotation.y=Math.max(-.5,Math.min(.5,-err*.5)));
   if(u.beacon){const f=Math.floor(gt*5)%2;u.beacon.r.color.set(f?0xff2020:0x300808);u.beacon.b.color.set(f?0x081030:0x2060ff);}
@@ -756,8 +769,14 @@ function spawnTraffic(dmin,dmax){
 }
 function trafficMgr(){for(let i=cars.length-1;i>=0;i--){const c=cars[i];if(c.ai&&(c.dead||(Math.hypot(c.x-PL.x,c.z-PL.z)>180&&!c.chase)))killCar(i);}
   let n=cars.filter(c=>c.ai).length,t=0;while(n<5&&t++<5){spawnTraffic(70,140);n=cars.filter(c=>c.ai).length;}
-  if(drv&&Math.abs(drv.v)>24)for(const c of cars)if(c.ai&&c.kind==='police'&&!c.chase&&Math.hypot(c.x-drv.x,c.z-drv.z)<50){c.chase=true;toast('Police: pull over!');}
-  for(const c of cars)if(c.chase&&(!drv||Math.abs(drv.v)<6&&Math.hypot(c.x-PL.x,c.z-PL.z)<8||Math.hypot(c.x-PL.x,c.z-PL.z)>120)){c.chase=false;c.vmax=0;c.dead=Math.hypot(c.x-PL.x,c.z-PL.z)>120;}}
+  if(drv&&Math.abs(drv.v)>24)for(const c of cars)if(c.ai&&c.kind==='police'&&!c.chase&&Math.hypot(c.x-drv.x,c.z-drv.z)<50){c.chase=true;c.vmax=22;c._pursuitGap=999;toast('Police: pull over!');}
+  for(const c of cars)if(c.chase){
+    const gap=Math.hypot(c.x-PL.x,c.z-PL.z);
+    // Keep pursuing on foot; only disengage after the player escapes far away
+    // or a low-threat pursuit has safely ended at close range.
+    if(gap>155){c.chase=false;c.vmax=0;c.dead=true;}
+    else if(gap<5.5&&(!drv||Math.abs(drv.v)<2)){c.v*=.65;if(STORY.crime===0)c.chase=false;}
+  }}
 
 /* ---- citizens: needs-driven, obey signals, use benches/bins/shops, never overlap ---- */
 const PERS=[
