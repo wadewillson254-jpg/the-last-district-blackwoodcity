@@ -1549,6 +1549,71 @@ document.addEventListener('visibilitychange',()=>{
   }
 });
 
+// Version 13: mission ambush, hostile gang AI and combat feedback.
+let gangAmbushSpawned=false;
+function spawnGangAmbushV13(){
+  if(gangAmbushSpawned||!playing||!worldInit)return;
+  gangAmbushSpawned=true;
+  const spots=[[-111,-111],[-101,-116],[-116,-101]];
+  spots.forEach((p,i)=>{
+    const look=citLook();
+    look.top=3;look.topColor=['#17191f','#29232a','#252b35'][i];
+    look.bottomColor=['#252a32','#181a20','#303039'][i];
+    look.hairColor='#17120f';
+    const n=spawnCit(look,p[0],p[1],nearestNode(p[0],p[1]),false);
+    n.gang=true;n.hp=100;n.mode='gang';n.attackCooldown=1.2+i*.45;
+    n.gangSeed=i*2.1;n.sp=1.15;
+  });
+  storyToast('AMBUSH! HOSTILE GANG MEMBERS — TAKE COVER!');
+}
+const setMissionCombatV13=setMission;
+setMission=function(i){
+  setMissionCombatV13(i);
+  if(i===0)gangAmbushSpawned=false;
+  if(i===5)spawnGangAmbushV13();
+};
+const citStepCombatBaseV13=citStep;
+citStep=function(n,dt){
+  if(n.gang&&n.mode==='down'){
+    n.mode='dead';n.g.visible=false;n.attackCooldown=999;
+    addCash(75,'GANG MEMBER DEFEATED');
+    return;
+  }
+  if(n.gang&&n.mode==='dead')return;
+  if(n.gang&&n.mode==='gang'){
+    if(!playing||insideBuilding||insideSafehouse||!char.visible)return;
+    const dx=PL.x-n.x,dz=PL.z-n.z,d=Math.hypot(dx,dz);
+    n.attackCooldown=Math.max(0,(n.attackCooldown||0)-dt);
+    const aim=Math.atan2(dx,dz);
+    n.face+=wrapA(aim-n.face)*(1-Math.exp(-7*dt));
+    if(d>8.5){
+      const step=Math.min(d-8.5,n.sp*dt),nx=n.x+Math.sin(aim)*step,nz=n.z+Math.cos(aim)*step;
+      if(!hitsBox(nx,n.z)&&!carBlocks(nx,n.z,null))n.x=nx;
+      if(!hitsBox(n.x,nz)&&!carBlocks(n.x,nz,null))n.z=nz;
+      n.at+=dt;animateCharacter(n.g,'run',n.at,1.08);
+    }else{
+      n.at+=dt;animateCharacter(n.g,'idle',n.at,1);
+      if(d<16&&n.attackCooldown<=0){
+        n.attackCooldown=1.35+(n.gangSeed%3)*.16;
+        const accuracy=Math.max(.35,1-d/24);
+        if(Math.random()<accuracy){
+          const damage=6+Math.floor(Math.random()*4);
+          playerHealth=Math.max(0,playerHealth-damage);
+          storyToast('GANG GUNFIRE · HEALTH -'+damage);
+          updateStatusHUD();
+          if(playerHealth<=0){
+            playerHealth=60;PL.x=SAFE.x;PL.z=SAFE.z;PL.vx=PL.vz=0;PL.yaw=0;PL.face=0;
+            char.position.set(PL.x,0,PL.z);STORY.crime=0;STORY.dispatch=0;storyUI();
+            storyToast('You escaped to the safehouse to recover.');
+          }
+        }else storyToast('GUNFIRE MISSED — KEEP MOVING!');
+      }
+    }
+    n.g.position.set(n.x,0,n.z);n.g.rotation.y=n.face;
+    return;
+  }
+  citStepCombatBaseV13(n,dt);
+};
 // Public API for the game: same builder, same saved data, same rig.
 window.TLD={KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:()=>({PL,cars,cits,STORY})};
 })();
