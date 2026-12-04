@@ -2505,6 +2505,49 @@ function stepTaxiV24(dt){
 const playStepTaxiBaseV24=playStep;
 playStep=function(dt){playStepTaxiBaseV24(dt);stepTaxiV24(dt);};
 
+
+// Version 36: cinematic recorded-voice playback, subtitles and voice mixing.
+const TLD_VOICE_V36={
+  audio:null,unlocked:false,volume:.9,current:null,queue:[],busy:false,enabled:true,
+  lines:{
+    0:{character:'DANIEL',text:'You made it. Get in.',file:'daniel_001.mp3'},
+    1:{character:'DANIEL',text:'Keep your eyes open. This is not a normal delivery.',file:'daniel_002.mp3'},
+    2:{character:'DANIEL',text:'Warehouse is just ahead. Park near the entrance.',file:'daniel_003.mp3'},
+    3:{character:'CONTACT',text:'You are late. Do you have the package?',file:'contact_001.mp3'},
+    4:{character:'CONTACT',text:'Take it. And do not open it here.',file:'contact_002.mp3'},
+    5:{character:'DANIEL',text:'We have company! Move!',file:'daniel_004.mp3'},
+    6:{character:'DANIEL',text:'I know somewhere we can disappear.',file:'daniel_005.mp3'}
+  }
+};
+(function(){
+  const style=document.createElement('style');
+  style.textContent='#tldVoiceCaption{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom,0px));width:min(88vw,620px);padding:10px 14px;background:linear-gradient(180deg,#101722ed,#080c12ed);border:1px solid #ffffff35;border-radius:12px;text-align:center;z-index:8;display:none;box-shadow:0 8px 28px #0009;pointer-events:none}#tldVoiceName{font-size:10px;letter-spacing:2px;font-weight:900;color:#efb84e;margin-bottom:4px}#tldVoiceText{font-size:14px;line-height:1.45;color:#fff;text-shadow:0 1px 2px #000}#tldVoicePanel{position:absolute;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:8;display:flex;align-items:center;gap:7px;padding:6px 9px;border:1px solid #ffffff30;border-radius:10px;background:#101722e8}#tldVoicePanel button{border:0;border-radius:7px;background:#293547;color:#fff;padding:6px 9px;font-size:11px;font-weight:800}#tldVoiceVolume{width:72px;accent-color:#e3a63b;height:18px}@media(orientation:landscape){#tldVoiceCaption{bottom:calc(72px + env(safe-area-inset-bottom,0px))}#tldVoicePanel{bottom:10px}}';
+  document.head.appendChild(style);
+  const play=$('play');if(!play)return;
+  const cap=document.createElement('div');cap.id='tldVoiceCaption';cap.innerHTML='<div id="tldVoiceName"></div><div id="tldVoiceText"></div>';play.appendChild(cap);
+  const panel=document.createElement('div');panel.id='tldVoicePanel';panel.innerHTML='<button id="tldVoiceToggle" type="button">VOICE ON</button><input id="tldVoiceVolume" type="range" min="0" max="100" value="90" aria-label="Voice volume"><button id="tldVoiceSkip" type="button">SKIP</button>';play.appendChild(panel);
+  const saved=Number(localStorage.getItem('tld_voice_volume_v36'));
+  if(Number.isFinite(saved)&&saved>=0&&saved<=100)TLD_VOICE_V36.volume=saved/100;
+  if(localStorage.getItem('tld_voice_enabled_v36')==='0')TLD_VOICE_V36.enabled=false;
+  $('tldVoiceVolume').value=Math.round(TLD_VOICE_V36.volume*100);
+  function panelState(){$('tldVoiceToggle').textContent=TLD_VOICE_V36.enabled?'VOICE ON':'VOICE OFF';$('tldVoiceToggle').style.background=TLD_VOICE_V36.enabled?'#365b45':'#633c3c';}
+  panelState();
+  $('tldVoiceToggle').addEventListener('click',()=>{TLD_VOICE_V36.enabled=!TLD_VOICE_V36.enabled;localStorage.setItem('tld_voice_enabled_v36',TLD_VOICE_V36.enabled?'1':'0');if(!TLD_VOICE_V36.enabled)TLD_VOICE_V36.stop();panelState();});
+  $('tldVoiceVolume').addEventListener('input',e=>{TLD_VOICE_V36.volume=Number(e.target.value)/100;localStorage.setItem('tld_voice_volume_v36',String(e.target.value));if(TLD_VOICE_V36.audio)TLD_VOICE_V36.audio.volume=TLD_VOICE_V36.volume;});
+  $('tldVoiceSkip').addEventListener('click',()=>TLD_VOICE_V36.stop());
+  play.addEventListener('pointerdown',()=>{TLD_VOICE_V36.unlocked=true;},{once:true,capture:true});
+})();
+TLD_VOICE_V36.showSubtitle=function(character,text){const n=$('tldVoiceName'),t=$('tldVoiceText'),b=$('tldVoiceCaption');if(!n||!t||!b)return;n.textContent=String(character||'').toUpperCase();t.textContent=String(text||'');b.style.display=text?'block':'none';};
+TLD_VOICE_V36.stop=function(){if(this.audio){this.audio.pause();this.audio.currentTime=0;}this.queue.length=0;this.busy=false;this.current=null;this.showSubtitle('','');};
+TLD_VOICE_V36.play=function(character,text,file){if(!this.enabled)return false;this.showSubtitle(character,text);if(!file)return false;this.queue.push({character,text,file});this.next();return true;};
+TLD_VOICE_V36.next=function(){if(this.busy||!this.queue.length||!this.enabled)return;const item=this.queue.shift();this.current=item;this.busy=true;const audio=new Audio();this.audio=audio;audio.preload='auto';audio.volume=this.volume;audio.src='audio/voices/'+item.file;const finish=()=>{if(this.audio!==audio)return;this.busy=false;this.current=null;this.next();};audio.addEventListener('ended',finish,{once:true});audio.addEventListener('error',()=>{this.busy=false;this.current=null;this.showSubtitle(item.character,item.text);},{once:true});if(this.unlocked)audio.play().catch(()=>{this.busy=false;});};
+TLD_VOICE_V36.register=function(id,character,text,file){this.lines[id]={character,text,file};};
+TLD_VOICE_V36.playLine=function(id){const l=this.lines[id];if(!l)return false;return this.play(l.character,l.text,l.file);};
+window.TLDVoice=TLD_VOICE_V36;
+// Main story uses human-recorded files; there is deliberately no robotic TTS fallback.
+const setMissionVoiceBaseV36=setMission;
+setMission=function(i){setMissionVoiceBaseV36(i);const l=TLD_VOICE_V36.lines[i];if(l)TLD_VOICE_V36.play(l.character,l.text,l.file);};
+
 // Public API for the game: same builder, same saved data, same rig.
 /* Version 35: apply graphics settings inside renderer scope. */
 R.setPixelRatio(Math.min(devicePixelRatio||1,MOBILE_GPU?0.98:1.25));
