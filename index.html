@@ -222,6 +222,31 @@ input[type=text]{width:100%;background:#232a36;border:1px solid var(--line);colo
  #steerPad{grid-template-columns:repeat(2,54px)!important;column-gap:20px!important}
  #steerPad .drive{width:54px!important;min-width:54px!important;height:46px!important;min-height:46px!important}
 }
+/* Version 31: readable HUD layout, sharper city and balanced plaza materials. */
+#missionPanel{left:10px!important;right:auto!important;top:250px!important;width:min(330px,34vw)!important;max-height:150px!important;overflow:hidden!important;z-index:5!important;backdrop-filter:blur(3px)}
+#missionName{font-size:13px!important;line-height:1.25!important}
+#missionText{font-size:11px!important;line-height:1.35!important}
+#navigation{left:auto!important;right:10px!important;top:10px!important;width:112px!important;padding:5px!important;z-index:6!important}
+#mm{width:96px!important;height:96px!important}
+#navHead{font-size:8px!important;letter-spacing:1px!important}
+#navHint{font-size:8px!important;white-space:normal!important;line-height:1.15!important}
+#navLegend{font-size:7px!important;line-height:1.2!important}
+#walkActions{right:10px!important;bottom:10px!important;gap:7px!important;z-index:7!important}
+#walkActions .action{width:58px!important;height:48px!important;min-height:48px!important;font-size:12px!important}
+#statusHUD{left:50%!important;right:auto!important;top:10px!important;bottom:auto!important;transform:translateX(-50%)!important;z-index:5!important}
+#tldFullscreen{font-size:0!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important}
+#tldFullscreen::before{content:"⛶";font-size:20px!important;line-height:1}
+@media(orientation:landscape){
+ #missionPanel{left:10px!important;right:auto!important;top:250px!important;width:min(330px,34vw)!important}
+ #navigation{right:10px!important;top:10px!important;width:112px!important}
+ #mm{width:96px!important;height:96px!important}
+ #walkActions{right:10px!important;bottom:10px!important}
+}
+@media(max-width:700px) and (orientation:portrait){
+ #missionPanel{top:155px!important;width:min(250px,62vw)!important}
+ #navigation{width:108px!important}
+ #mm{width:92px!important;height:92px!important}
+}
 </style>
 </head>
 <body>
@@ -715,8 +740,8 @@ function blockAt(xi,zi){const x=BC[xi],z=BC[zi],w=BWD[xi],d=BWD[zi],g=chunk(x,z)
   for(let a=0;a<nx;a++)for(let c=0;c<nz;c++){const lx=nx>1?x+(a?1:-1)*(w/2-lw/2):x,lz=nz>1?z+(c?1:-1)*(d/2-ld/2):z;lot(xi,zi,lx,lz,lw,ld,idx++);}}
 function plaza(x,z,g){
   // Civic square: warm stone paving, patterned walkways, fountain and places to sit.
-  flat(poly('#9a9588',1),x,z,40,40,.03,0,g);
-  const tileA=poly('#b7aa91',2),tileB=poly('#777e7c',2),dark=poly('#4d5554',2);
+  flat(poly('#77776e',1),x,z,40,40,.03,0,g);
+  const tileA=poly('#968d7b',2),tileB=poly('#626b68',2),dark=poly('#3e4748',2);
   for(let row=-3;row<=3;row++)for(let col=-3;col<=3;col++){
     if(Math.abs(row)===3||Math.abs(col)===3)continue;
     flat((row+col)%2?tileA:tileB,x+col*4,z+row*4,3.82,3.82,.045,0,g);
@@ -755,13 +780,13 @@ function plaza(x,z,g){
   for(let k=0;k<8;k++){const a=k*Math.PI/4,px=x+Math.cos(a)*17,pz=z+Math.sin(a)*17;cy(g,.16,1.5,mat(k%2?'#b75d78':'#d39b46',.9),px,.1,pz,8);}
 }
 function park(x,z,g){
-  flat(poly('#526d4c',1),x,z,40,40,.03,0,g);
+  flat(poly('#405d43',1),x,z,40,40,.03,0,g);
   // Curved-looking cross paths made from short stone segments.
-  const path=poly('#b3a990',1);
+  const path=poly('#918a78',1);
   flat(path,x,z,4.2,38,.05,0,g);flat(path,x,z,38,4.2,.05,0,g);
   for(let k=-3;k<=3;k++){
-    flat(poly(k%2?'#777f78':'#a59b86',1),x+k*4,z,3.6,3.8,.06,0,g);
-    flat(poly(k%2?'#a59b86':'#777f78',1),x,z+k*4,3.8,3.6,.06,0,g);
+    flat(poly(k%2?'#68716d':'#8e8777',1),x+k*4,z,3.6,3.8,.06,0,g);
+    flat(poly(k%2?'#8e8777':'#68716d',1),x,z+k*4,3.8,3.6,.06,0,g);
   }
   // Pond with a stone rim and small stepping stones.
   const pd=flat(new THREE.MeshStandardMaterial({color:0x347f91,roughness:.2,metalness:.12}),x+9,z-9,10,7,.07,0,g);
@@ -818,7 +843,7 @@ function buildRoads(){
   for(let x=-200;x<=200;x+=20){if(ROADS.some(r=>Math.abs(r-x)<14))continue;const q=new THREE.Mesh(BG(1.3,9,1.3),dk);q.position.set(x,4.5,60);q.castShadow=true;world.add(q);addCol(x,60,.95,.95);}
   const tr=new THREE.Group(),tb=new THREE.Mesh(BG(34,3,3.4),mat('#d9dce2',.4,.3));tb.position.y=2.1;tr.add(tb);bx(tr,34.1,.5,3.5,mat('#7cc242',.5),0,1.8,0);bx(tr,34.1,.9,3.5,new THREE.MeshBasicMaterial({color:0x9fd8ff}),0,2.7,0);tr.position.set(-80,10,60);world.add(tr);world.userData.train=tr;
   // Version 29: continuous muted concrete sidewalks and darker curb edging.
-  const walkMat=new THREE.MeshStandardMaterial({color:0x777b78,roughness:1,metalness:0});
+  const walkMat=new THREE.MeshStandardMaterial({color:0x626a68,roughness:1,metalness:0});
   const curbMat=new THREE.MeshStandardMaterial({color:0x41484a,roughness:1,metalness:0});
   const sidewalk=(x,z,w,d)=>{flat(walkMat,x,z,w,d,.045);};
   const curb=(x,z,w,d)=>{flat(curbMat,x,z,w,d,.052);};
@@ -2409,13 +2434,21 @@ playStep=function(dt){playStepTaxiBaseV24(dt);stepTaxiV24(dt);};
 window.TLD={KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:()=>({PL,cars,cits,STORY})};
 })();
 
-/* Version 25: colour clarity and lighter rendering profile for mobile GPUs. */
+/* Version 25 legacy settings retained here; final graphics profile is Version 31 below. */
 R.setPixelRatio(Math.min(devicePixelRatio||1,MOBILE_GPU?0.62:1.2));
 R.toneMappingExposure=1.28;
 S.background=new THREE.Color(0x263b55);
 S.fog=new THREE.Fog(0x263b55,24,118);
 hemi.intensity=.82;
 rim.intensity=.38;
+
+/* Version 31: restore real mobile resolution, clear long-distance visibility and balanced exposure. */
+R.setPixelRatio(Math.min(devicePixelRatio||1,MOBILE_GPU?0.98:1.25));
+R.toneMappingExposure=1.0;
+S.background=new THREE.Color(0x263b55);
+S.fog=new THREE.Fog(0x263b55,72,340);
+hemi.intensity=.72;
+rim.intensity=.34;
 </script>
 </body>
 </html>
