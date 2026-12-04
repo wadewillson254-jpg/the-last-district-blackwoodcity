@@ -1723,6 +1723,72 @@ playStep=function(dt){
     storyToast('CHAPTER TWO COMPLETE — Maya has vanished.');
   }
 };
+// Version 16: vehicle condition, visible damage feedback and sidearm tracers.
+function ensureVehicleDamageV16(c){
+  if(c._damageV16)return;
+  c._damageV16=true;c.hp=100;c._smokeClock=0;
+  const fx=new THREE.Group();fx.position.set(0,1.25,.15);c.g.add(fx);
+  const smokeMat=new THREE.MeshBasicMaterial({color:0x343a40,transparent:true,opacity:.58,depthWrite:false});
+  for(let i=0;i<5;i++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.16+i*.025,7,6),smokeMat);puff.position.set((i%2-.5)*.25,i*.18,-i*.12);puff.visible=false;fx.add(puff);}
+  const flame=new THREE.PointLight(0xff5b19,0,5);flame.position.set(0,-.25,.1);fx.add(flame);
+  c._damageFx={fx,smokeMat,flame};
+}
+function damageVehicleV16(c,amount){
+  if(!c||c.dead)return;
+  ensureVehicleDamageV16(c);
+  const before=c.hp;c.hp=Math.max(0,c.hp-amount);
+  if(c.hp<60){c._damageFx.fx.children.slice(0,5).forEach(p=>p.visible=true);}
+  if(c.hp<25){c._damageFx.flame.intensity=1.2; c._damageFx.flame.color.setHex(0xff5b19);}
+  if(before>=60&&c.hp<60)storyToast('VEHICLE DAMAGED · ENGINE SMOKE');
+  if(before>=25&&c.hp<25)storyToast('CRITICAL VEHICLE DAMAGE · SEEK A REPAIR');
+  if(c.hp===0){c.v*=.35;storyToast('VEHICLE DISABLED · FIND ANOTHER CAR');}
+}
+const driveStepDamageBaseV16=driveStep;
+driveStep=function(dt){
+  if(!drv){driveStepDamageBaseV16(dt);return;}
+  const c=drv;ensureVehicleDamageV16(c);
+  const oldX=c.x,oldZ=c.z,oldSpeed=Math.abs(c.v);
+  driveStepDamageBaseV16(dt);
+  const moved=Math.hypot(c.x-oldX,c.z-oldZ);
+  if(moved<.015&&oldSpeed>7)damageVehicleV16(c,Math.min(18,oldSpeed*.48));
+  for(const other of cars){
+    if(other===c||other.dead)continue;
+    const d=Math.hypot(c.x-other.x,c.z-other.z);
+    if(d<2.8&&oldSpeed>5){
+      damageVehicleV16(c,Math.min(12,oldSpeed*.22));
+      if(!other.ai)damageVehicleV16(other,Math.min(8,oldSpeed*.12));
+      c.v*=.72;break;
+    }
+  }
+  const fx=c._damageFx;
+  if(c.hp<60){
+    c._smokeClock+=dt;
+    fx.fx.visible=Math.floor(c._smokeClock*7)%2===0;
+    fx.smokeMat.opacity=.35+Math.sin(gt*5)*.16;
+    if(c.hp<25)fx.flame.intensity=.65+Math.abs(Math.sin(gt*13))*1.25;
+  }
+  if(c.hp<=0)c.v*=Math.max(0,1-1.8*dt);
+};
+const fireSidearmTracerBaseV16=fireSidearm;
+fireSidearm=function(){
+  const ammoBefore=pistolAmmo;
+  fireSidearmTracerBaseV16();
+  if(pistolAmmo===ammoBefore)return;
+  const start=new THREE.Vector3(PL.x,1.38,PL.z);
+  const end=new THREE.Vector3(PL.x+Math.sin(PL.face)*25,1.22,PL.z+Math.cos(PL.face)*25);
+  const geo=new THREE.BufferGeometry().setFromPoints([start,end]);
+  const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xffd88a,transparent:true,opacity:.9}));
+  world.add(line);
+  setTimeout(()=>{world.remove(line);geo.dispose();line.material.dispose();},85);
+  const flash=new THREE.Mesh(new THREE.SphereGeometry(.12,6,6),new THREE.MeshBasicMaterial({color:0xffb45c}));
+  flash.position.copy(start);world.add(flash);
+  setTimeout(()=>{world.remove(flash);flash.geometry.dispose();flash.material.dispose();},65);
+};
+const saveV16Base=saveV9;
+saveV9=function(){
+  if(drv){ensureVehicleDamageV16(drv);localStorage.setItem('tld_vehicle_hp_v16',String(drv.hp));}
+  return saveV16Base();
+};
 // Public API for the game: same builder, same saved data, same rig.
 window.TLD={KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:()=>({PL,cars,cits,STORY})};
 })();
