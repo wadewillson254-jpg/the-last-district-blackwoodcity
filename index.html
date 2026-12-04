@@ -2252,7 +2252,8 @@ playStep=function(dt){
   playStepSuppressionBaseV19(dt);
 };
 // Keep the public debug surface useful for checking the new combat state.
-window.TLD=window.TLD||{debug:()=>({PL,cars,cits,STORY})};
+window.TLD=window.TLD||{};
+if(typeof window.TLD.debug!=='function')window.TLD.debug=()=>({PL,cars,cits,STORY});
 const tldDebugBaseV19=window.TLD.debug;
 window.TLD.debug=()=>({...tldDebugBaseV19(),combat:{suppressedGang:cits.filter(n=>n.gang&&n.suppressedUntilV19>gt).length}});
 
