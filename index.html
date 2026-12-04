@@ -133,6 +133,30 @@ input[type=text]{width:100%;background:#232a36;border:1px solid var(--line);colo
  #obj{right:8px!important;left:auto!important;max-width:48vw!important}
 }
 
+/* Version 26: left steering, right pedals, and richer city lighting. */
+#driveControls{position:absolute!important;inset:auto 10px calc(12px + env(safe-area-inset-bottom,0px)) 10px!important;display:none;grid-template-columns:1fr 1fr!important;align-items:end;gap:10px!important;z-index:5}
+#steerPad{display:grid;grid-template-columns:repeat(2,minmax(54px,72px));gap:8px;justify-content:start;align-items:end}
+#pedalPad{display:grid;grid-template-columns:repeat(2,minmax(54px,72px));grid-template-rows:54px 54px;gap:7px;justify-content:end}
+#pedalPad #accelerate{grid-column:1;grid-row:1}
+#pedalPad #brake{grid-column:2;grid-row:1}
+#pedalPad #reverse{grid-column:2;grid-row:2}
+.drive{min-height:54px;border:1px solid #ffffff70!important;border-radius:15px!important;box-shadow:0 4px 12px #0008;font-size:12px}
+.drive.steer{height:62px;font-size:25px;background:linear-gradient(145deg,#2479b9,#16436d)!important;color:#fff}
+.drive.gas{background:linear-gradient(145deg,#28a85d,#126b3b)!important;color:#fff}
+.drive.brake{background:linear-gradient(145deg,#df4b42,#92251f)!important;color:#fff}
+.drive.reverse{background:linear-gradient(145deg,#e39a32,#9a5718)!important;color:#fff}
+.drive.on{filter:brightness(1.35);transform:scale(.96);box-shadow:0 0 14px #ffffff55}
+@media(max-width:700px) and (orientation:portrait){
+ #driveControls{left:8px!important;right:8px!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important}
+ #steerPad{grid-template-columns:repeat(2,58px)}
+ #pedalPad{grid-template-columns:repeat(2,58px);grid-template-rows:50px 50px}
+ #pedalPad .drive{min-height:50px;font-size:10px}
+}
+@media(orientation:landscape){
+ #driveControls{left:10px!important;right:10px!important;bottom:10px!important}
+ #steerPad{grid-template-columns:repeat(2,68px)}
+ #pedalPad{grid-template-columns:repeat(2,68px);grid-template-rows:54px 54px}
+}
 </style>
 </head>
 <body>
@@ -159,10 +183,8 @@ input[type=text]{width:100%;background:#232a36;border:1px solid var(--line);colo
 <div id="play"><div id="zl"></div><div id="zr"></div><div id="joy"><div id="knob"></div></div>
 <div id="navigation"><div id="navHead"><span>GPS NAVIGATION</span><span id="navDistance">— m</span></div><canvas id="mm" width="180" height="180"></canvas><div id="navHint">FOLLOW THE GREEN ROUTE</div><div id="navLegend">GOLD: YOU · GREEN: DESTINATION · BLUE: POLICE</div></div><div id="statusHUD"><div class="stat"><small>HEALTH</small><b id="healthText">100 / 100</b><div id="healthFill"><i id="healthBar"></i></div></div><div class="stat"><small>CASH</small><b id="cashText">$250</b></div></div><button id="buyHealth">BUY MEDKIT · $50</button><div id="obj">Meet Daniel at the station</div><div id="missionPanel"><div class="mp-kicker">BLACKWOOD CITY · STORY</div><div id="missionName">THE FIRST MEETING</div><div id="missionText">Meet Daniel at the station.</div><div id="missionProgress"><i></i></div></div><div id="wantedPanel"><span>WANTED</span><b id="wantedStars">☆☆☆☆☆</b></div><button class="b" id="back" style="display:none">Pause</button><div id="walkActions"><button class="b action" id="runb">Run</button><button class="b action" id="jumpb">Jump</button><button class="b action" id="punchb">Punch</button></div>
 <div id="driveControls">
-  <button class="b drive" id="steerL">◀</button>
-  <button class="b drive" id="steerR">▶</button>
-  <button class="b drive" id="reverse">REVERSE</button>
-  <button class="b drive" id="accelerate">ACCELERATE</button>
+  <div id="steerPad"><button class="b drive steer" id="steerL">◀</button><button class="b drive steer" id="steerR">▶</button></div>
+  <div id="pedalPad"><button class="b drive pedal gas" id="accelerate">GAS</button><button class="b drive pedal brake" id="brake">BRAKE</button><button class="b drive pedal reverse" id="reverse">REVERSE</button></div>
 </div>
 <div id="pb"><button class="b" id="bcar">+ Car</button><button class="b" id="btod">Time: Day</button><button class="b" id="bfs">Fullscreen</button><button class="b" id="bclr">Clear</button></div>
 <button class="b" id="ent">Enter</button><div id="safeHint">TAP ENTER TO USE</div><div id="spawn"></div></div>
@@ -366,12 +388,12 @@ const MOBILE_GPU=(navigator.hardwareConcurrency||4)<=4||/Android|iPhone|iPad/i.t
 const RENDER_SCALE=MOBILE_GPU?0.72:1.15;
 R.setPixelRatio(Math.min(devicePixelRatio||1,RENDER_SCALE));R.shadowMap.enabled=!MOBILE_GPU;R.shadowMap.type=THREE.PCFSoftShadowMap;
 R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.18;R.physicallyCorrectLights=true;R.setClearColor(0x080b12);R.outputColorSpace=THREE.SRGBColorSpace||undefined;
-const S=new THREE.Scene();S.background=new THREE.Color(0x10131a);S.fog=new THREE.Fog(0x10131a,8,18);
+const S=new THREE.Scene();S.background=new THREE.Color(0x263e59);S.fog=new THREE.Fog(0x263e59,8,18);
 const C=new THREE.PerspectiveCamera(48,1,.1,700);
-const hemi=new THREE.HemisphereLight(0xb8c8ff,0x1a1410,.62);S.add(hemi);
-const key=new THREE.DirectionalLight(0xfff0d8,.82);key.position.set(2.5,4,3);key.castShadow=false;key.shadow.mapSize.set(512,512);
+const hemi=new THREE.HemisphereLight(0xc8e7ff,0x49301e,.92);S.add(hemi);
+const key=new THREE.DirectionalLight(0xfff3d5,1.02);key.position.set(2.5,4,3);key.castShadow=false;key.shadow.mapSize.set(512,512);
 Object.assign(key.shadow.camera,{left:-2,right:2,top:2.5,bottom:-1,near:.5,far:12});key.shadow.bias=-.0004;S.add(key);
-const rim=new THREE.DirectionalLight(0x4a78ff,.28);rim.position.set(-3,2.5,-3);S.add(rim);
+const rim=new THREE.DirectionalLight(0x579cff,.48);rim.position.set(-3,2.5,-3);S.add(rim);
 const floor=new THREE.Mesh(new THREE.CircleGeometry(2.2,48),new THREE.MeshStandardMaterial({color:0x1d232d,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;S.add(floor);
 const ring=new THREE.Mesh(new THREE.RingGeometry(.62,.66,48),new THREE.MeshBasicMaterial({color:0xe3a63b}));ring.rotation.x=-Math.PI/2;ring.position.y=.002;S.add(ring);
 
@@ -465,7 +487,7 @@ $('start').onclick=()=>{
 /* ======================= TOKYO WORLD ======================= */
 let playing=false,animT=0,simT=0,gt=0;
 const PL={x:30,z:30,face:0,vx:0,vz:0,yaw:0,run:false,jx:0,jy:0,done:false,seat:null,jump:0,punch:0};
-const CAR_INPUT={throttle:0,reverse:0,left:0,right:0};
+const CAR_INPUT={throttle:0,reverse:0,left:0,right:0,brake:0};
 const world=new THREE.Group();world.visible=false;S.add(world);
 // Enterable building catalogue. Interiors are constructed only when visited.
 const BUILDING_ENTRIES=[];let nearBuilding=null,insideBuilding=null;
@@ -952,12 +974,12 @@ $('zr').addEventListener('pointerdown',e=>{e.target.setPointerCapture(e.pointerI
 $('zr').addEventListener('pointermove',e=>{if(cp&&e.pointerId===cp.id){PL.yaw-=(e.clientX-cp.x)*.008;cp.x=e.clientX;}});
 const cend=e=>{if(cp&&e.pointerId===cp.id)cp=null;};$('zr').addEventListener('pointerup',cend);$('zr').addEventListener('pointercancel',cend);$('zr').addEventListener('lostpointercapture',cend);
 const holdButton=(id,key)=>{const el=$(id);const down=e=>{e.preventDefault();e.stopPropagation();try{el.setPointerCapture(e.pointerId);}catch(_){}CAR_INPUT[key]=1;el.classList.add('on');};const up=e=>{e.preventDefault();CAR_INPUT[key]=0;el.classList.remove('on');};el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);};
-holdButton('accelerate','throttle');holdButton('reverse','reverse');holdButton('steerL','left');holdButton('steerR','right');
+holdButton('accelerate','throttle');holdButton('reverse','reverse');holdButton('brake','brake');holdButton('steerL','left');holdButton('steerR','right');
 $('runb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{$('runb').setPointerCapture(e.pointerId);}catch(_){}PL.run=true;$('runb').classList.add('on');});
 const stopRun=()=>{PL.run=false;$('runb').classList.remove('on');};
 $('runb').addEventListener('pointerup',stopRun);$('runb').addEventListener('pointercancel',stopRun);$('runb').addEventListener('lostpointercapture',stopRun);
-addEventListener('blur',()=>{jp=null;cp=null;PL.jx=PL.jy=0;PL.run=false;joy.style.display='none';knob.style.left=knob.style.top='35px';CAR_INPUT.throttle=CAR_INPUT.reverse=CAR_INPUT.left=CAR_INPUT.right=0;stopRun();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){jp=null;cp=null;PL.jx=PL.jy=0;PL.run=false;CAR_INPUT.throttle=CAR_INPUT.reverse=CAR_INPUT.left=CAR_INPUT.right=0;stopRun();}});
+addEventListener('blur',()=>{jp=null;cp=null;PL.jx=PL.jy=0;PL.run=false;joy.style.display='none';knob.style.left=knob.style.top='35px';CAR_INPUT.throttle=CAR_INPUT.reverse=CAR_INPUT.left=CAR_INPUT.right=CAR_INPUT.brake=0;stopRun();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){jp=null;cp=null;PL.jx=PL.jy=0;PL.run=false;CAR_INPUT.throttle=CAR_INPUT.reverse=CAR_INPUT.left=CAR_INPUT.right=CAR_INPUT.brake=0;stopRun();}});
 $('jumpb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!drv&&!PL.seat)PL.jump=.55;});
 $('punchb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();performPunch();});
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(drv){if(k==='w'||k==='arrowup')CAR_INPUT.throttle=1;if(k==='s'||k==='arrowdown')CAR_INPUT.reverse=1;if(k==='a'||k==='arrowleft')CAR_INPUT.left=1;if(k==='d'||k==='arrowright')CAR_INPUT.right=1;}else{if(k==='w')PL.jy=-1;if(k==='s')PL.jy=1;if(k==='a')PL.jx=-1;if(k==='d')PL.jx=1;if(k==='shift')PL.run=true;if(k===' ')PL.jump=.55;if(k==='f')performPunch();}});
@@ -994,11 +1016,11 @@ function startPrologue(){
 function exitCar(){const c=drv;if(!c)return;drv=null;let ok=false;
   for(const sg of [1,-1]){const x=c.x+Math.cos(c.h)*2.6*sg,z=c.z-Math.sin(c.h)*2.6*sg;if(!hitsBox(x,z)&&!carBlocks(x,z,c)){PL.x=x;PL.z=z;ok=true;break;}}
   if(!ok){PL.x=c.x-Math.sin(c.h)*3.8;PL.z=c.z-Math.cos(c.h)*3.8;}
-  PL.face=c.h;PL.vx=PL.vz=0;CAR_INPUT.throttle=CAR_INPUT.reverse=CAR_INPUT.left=CAR_INPUT.right=0;char.visible=true;char.position.set(PL.x,0,PL.z);c.v=0;engSet(0);if(c.rec){c.rec.x=c.x;c.rec.z=c.z;c.rec.h=c.h;savePlaced();}}
+  PL.face=c.h;PL.vx=PL.vz=0;CAR_INPUT.throttle=CAR_INPUT.reverse=CAR_INPUT.left=CAR_INPUT.right=CAR_INPUT.brake=0;char.visible=true;char.position.set(PL.x,0,PL.z);c.v=0;engSet(0);if(c.rec){c.rec.x=c.x;c.rec.z=c.z;c.rec.h=c.h;savePlaced();}}
 $('ent').onclick=()=>{
   if(PL.seat){const p=PL.seat;p.occ=null;PL.seat=null;PL.x+=Math.sin(p.face)*.9;PL.z+=Math.cos(p.face)*.9;return;}
   if(drv){exitCar();return;}
-  if(curNear){drv=curNear;drv.ai=false;drv.chase=false;char.visible=false;CAR_INPUT.throttle=CAR_INPUT.reverse=CAR_INPUT.left=CAR_INPUT.right=0;PL.jx=PL.jy=0;PL.run=false;engOn();return;}
+  if(curNear){drv=curNear;drv.ai=false;drv.chase=false;char.visible=false;CAR_INPUT.throttle=CAR_INPUT.reverse=CAR_INPUT.left=CAR_INPUT.right=CAR_INPUT.brake=0;PL.jx=PL.jy=0;PL.run=false;engOn();return;}
   if(curBench){PL.seat=curBench;curBench.occ='player';PL.x=curBench.x;PL.z=curBench.z;PL.face=curBench.face;PL.vx=PL.vz=0;}
 };
 function openSpawn(){
@@ -1106,7 +1128,8 @@ function carHits(c,nx,nz){const sn=Math.sin(c.h),cs=Math.cos(c.h),hw=c.g.userDat
 function driveStep(dt){
   const c=drv,forward=CAR_INPUT.throttle,back=CAR_INPUT.reverse;
   const st=CAR_INPUT.left-CAR_INPUT.right;
-  const braking=typeof handbrake!=='undefined'&&handbrake;
+  const handbraking=typeof handbrake!=='undefined'&&handbrake;
+  const braking=handbraking||CAR_INPUT.brake>.05;
   // Separate pedals: pressing the opposite direction brakes first, then reverses.
   if(forward>.05){
     if(c.v<-.25)c.v=Math.min(0,c.v+30*forward*dt);
@@ -1115,17 +1138,18 @@ function driveStep(dt){
     if(c.v>.25)c.v=Math.max(0,c.v-32*back*dt);
     else c.v-=9*back*dt;
   }else{
-    const rolling=braking?8.5:1.8;
+    const rolling=handbraking?8.5:(CAR_INPUT.brake>.05?1.8+CAR_INPUT.brake*24:1.8);
     const aero=.012*c.v*Math.abs(c.v);
     c.v-=Math.sign(c.v)*Math.min(Math.abs(c.v),(rolling+Math.abs(aero))*dt);
   }
   // Handbrake sharply scrubs speed; normal drag rises naturally at high speed.
-  if(braking)c.v-=Math.sign(c.v)*Math.min(Math.abs(c.v),11*dt);
+  if(handbraking)c.v-=Math.sign(c.v)*Math.min(Math.abs(c.v),11*dt);
+  else if(CAR_INPUT.brake>.05)c.v-=Math.sign(c.v)*Math.min(Math.abs(c.v),26*CAR_INPUT.brake*dt);
   c.v=Math.max(-9,Math.min(30,c.v));
   c.v-=c.v*.018*dt;
   // Steering builds with road speed; handbrake permits a tighter, looser turn.
   const speedFactor=Math.min(1,Math.abs(c.v)/7);
-  const steerRate=braking?2.15:1.65;
+  const steerRate=handbraking?2.15:1.65;
   c.h+=st*steerRate*speedFactor*(c.v>=0?1:-1)*dt;
   const nx=c.x+Math.sin(c.h)*c.v*dt,nz=c.z+Math.cos(c.h)*c.v*dt;
   if(carHits(c,nx,nz)){
@@ -1463,7 +1487,7 @@ let gamePaused=false, pistolOwned=true, pistolAmmo=36, fireCooldown=0, handbrake
 const v9top=document.createElement('div');v9top.id='v9top';v9top.innerHTML='<button id="pauseV9">Ⅱ PAUSE</button><button id="fireb">FIRE</button><button id="handbrake">HANDBRAKE</button>';$('play').appendChild(v9top);
 const wh=document.createElement('div');wh.id='weaponHUD';wh.textContent='SIDEARM · 36';$('play').appendChild(wh);
 const menu=document.createElement('div');menu.id='v9menu';menu.innerHTML='<div id="v9card"><h2>BLACKWOOD CITY</h2><p id="v9status">Game paused</p><button id="resumeV9">RESUME</button><button id="saveV9">SAVE GAME</button><button id="loadV9">LOAD GAME</button><button id="closeV9">RETURN TO GAME</button></div>';$('play').appendChild(menu);
-function pauseV9(v){gamePaused=v;menu.style.display=v?'flex':'none';if(v){CAR_INPUT.throttle=CAR_INPUT.reverse=CAR_INPUT.left=CAR_INPUT.right=0;PL.jx=PL.jy=0;PL.run=false;handbrake=false;} }
+function pauseV9(v){gamePaused=v;menu.style.display=v?'flex':'none';if(v){CAR_INPUT.throttle=CAR_INPUT.reverse=CAR_INPUT.left=CAR_INPUT.right=CAR_INPUT.brake=0;PL.jx=PL.jy=0;PL.run=false;handbrake=false;} }
 function saveV9(){const data={version:9,x:PL.x,z:PL.z,yaw:PL.yaw,face:PL.face,health:playerHealth,cash:playerCash,ammo:pistolAmmo,weapon:pistolOwned,mission:STORY.index,crime:STORY.crime,tod,at:Date.now()};try{localStorage.setItem(V9_SAVE,JSON.stringify(data));$('v9status').textContent='Saved locally on this device.';storyToast('GAME SAVED');return true}catch(e){$('v9status').textContent='Save failed: browser storage unavailable.';return false;}}
 function loadV9(){let d;try{d=JSON.parse(localStorage.getItem(V9_SAVE)||'null')}catch(e){}if(!d||d.version!==9){$('v9status').textContent='No compatible Version 9 save found.';return;}if(drv)exitCar();PL.x=Number(d.x)||22;PL.z=Number(d.z)||24;PL.yaw=Number(d.yaw)||0;PL.face=Number(d.face)||0;PL.vx=PL.vz=0;char.position.set(PL.x,0,PL.z);char.visible=true;playerHealth=Math.max(1,Math.min(100,Number(d.health)||100));playerCash=Math.max(0,Number(d.cash)||0);pistolAmmo=Math.max(0,Number(d.ammo)||0);pistolOwned=!!d.weapon;STORY.index=Math.max(0,Math.min(STORY.missions.length-1,Number(d.mission)||0));STORY.crime=Math.max(0,Math.min(5,Number(d.crime)||0));if(TODS.includes(d.tod))setTod(d.tod);storyUI();updateStatusHUD();wh.textContent='SIDEARM · '+pistolAmmo;$('v9status').textContent='Saved game loaded.';storyToast('SAVE LOADED');}
 $('pauseV9').onclick=()=>pauseV9(true);$('resumeV9').onclick=$('closeV9').onclick=()=>pauseV9(false);$('saveV9').onclick=saveV9;$('loadV9').onclick=loadV9;
@@ -1474,7 +1498,7 @@ const driveStepV9=driveStep;driveStep=function(dt){driveStepV9(dt);if(drv&&handb
 const playStepV9=playStep;playStep=function(dt){if(gamePaused)return;fireCooldown=Math.max(0,fireCooldown-dt);playStepV9(dt);};
 const oldLoopV9=loop;
 // Visibility changes safely pause simulation and release all held inputs.
-document.addEventListener('visibilitychange',()=>{if(document.hidden){CAR_INPUT.throttle=CAR_INPUT.reverse=CAR_INPUT.left=CAR_INPUT.right=0;PL.jx=PL.jy=0;PL.run=false;handbrake=false;}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){CAR_INPUT.throttle=CAR_INPUT.reverse=CAR_INPUT.left=CAR_INPUT.right=CAR_INPUT.brake=0;PL.jx=PL.jy=0;PL.run=false;handbrake=false;}});
 
 // Version 10: cinematic visual pass — wet asphalt, dynamic rainfall, improved tone mapping and night lighting.
 // The rain is a single batched line mesh so it does not create hundreds of draw calls.
