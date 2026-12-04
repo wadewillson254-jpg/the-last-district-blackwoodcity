@@ -2557,6 +2557,129 @@ S.background=new THREE.Color(0x263b55);
 S.fog=new THREE.Fog(0x263b55,72,340);
 hemi.intensity=.72;
 rim.intensity=.34;
+
+/* Version 36: integrated weapon handling, armory and vehicle entry sequence. */
+(function installActionSystemsV36(){
+  const style=document.createElement('style');
+  style.textContent=`
+  #actionDockV36{position:absolute;right:12px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:8;display:flex;flex-direction:column;gap:7px;align-items:flex-end}
+  #actionDockV36 button,#armoryV36 button{border:1px solid #ffffff55;border-radius:11px;background:#111d2bea;color:#fff;font-weight:900;padding:10px 12px;min-width:66px;box-shadow:0 3px 12px #0008}
+  #actionDockV36 #shootV36{background:#9c302b}
+  #armoryV36{position:absolute;inset:0;z-index:18;display:none;align-items:center;justify-content:center;background:#050910eF;padding:16px}
+  #armoryCardV36{width:min(360px,94vw);max-height:82%;overflow:auto;background:#172231;border:1px solid #ffffff38;border-radius:16px;padding:16px;box-shadow:0 18px 50px #000b;touch-action:pan-y}
+  #armoryCardV36 h2{margin:0 0 5px;color:#e3a63b;font-size:20px}
+  #armoryCardV36 p{margin:0 0 12px;color:#b9c7d6;font-size:12px}
+  .weaponRowV36{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #ffffff20}
+  .weaponRowV36 small{display:block;color:#aab7c6;font-size:10px;margin-top:3px}
+  #weaponStatusV36{font-size:11px;color:#75e3a6;min-height:18px;margin:8px 0}
+  @media(orientation:landscape){#actionDockV36{right:12px;bottom:92px}}
+  `;
+  document.head.appendChild(style);
+  const dock=document.createElement('div');dock.id='actionDockV36';
+  dock.innerHTML='<button id="aimV36">AIM</button><button id="shootV36">FIRE</button><button id="armoryOpenV36">WEAPONS</button>';
+  $('play').appendChild(dock);
+  const panel=document.createElement('div');panel.id='armoryV36';
+  panel.innerHTML='<div id="armoryCardV36"><h2>BLACKWOOD ARMORY</h2><p>Choose an owned weapon or purchase a new one with in-game cash.</p><div id="weaponRowsV36"></div><div id="weaponStatusV36"></div><button id="armoryCloseV36" style="width:100%;margin-top:8px">CLOSE</button></div>';
+  $('play').appendChild(panel);
+  const defs=[
+    {id:'pistol',name:'9MM PISTOL',price:0,ammo:36,damage:28,rate:.34,kind:0},
+    {id:'smg',name:'COMPACT SMG',price:450,ammo:90,damage:13,rate:.105,kind:1},
+    {id:'rifle',name:'ASSAULT RIFLE',price:900,ammo:120,damage:22,rate:.15,kind:2},
+    {id:'shotgun',name:'SHOTGUN',price:700,ammo:24,damage:58,rate:.72,kind:3}
+  ];
+  let ownedV36={pistol:true},ammoV36={pistol:36},activeV36='pistol',aimV36=false,fireV36=0;
+  try{const d=JSON.parse(localStorage.getItem('tld_action_inventory_v36')||'null');if(d){ownedV36=Object.assign(ownedV36,d.owned||{});ammoV36=Object.assign(ammoV36,d.ammo||{});if(ownedV36[d.active])activeV36=d.active;}}catch(e){}
+  const saveInv=()=>{try{localStorage.setItem('tld_action_inventory_v36',JSON.stringify({owned:ownedV36,ammo:ammoV36,active:activeV36}));}catch(e){}};
+  const def=()=>defs.find(w=>w.id===activeV36)||defs[0];
+  const status=msg=>{const e=$('weaponStatusV36');if(e)e.textContent=msg;};
+  function renderArmory(){
+    $('weaponRowsV36').innerHTML='';
+    defs.forEach(w=>{
+      const row=document.createElement('div');row.className='weaponRowV36';
+      const left=document.createElement('div');left.innerHTML='<b>'+w.name+'</b><small>'+w.damage+' damage · '+(ammoV36[w.id]||0)+' rounds</small>';
+      const b=document.createElement('button');
+      if(ownedV36[w.id]){b.textContent=activeV36===w.id?'EQUIPPED':'EQUIP';b.onclick=()=>{activeV36=w.id;aimV36=false;saveInv();updateWeaponHUD();renderArmory();status(w.name+' equipped.');};}
+      else{b.textContent='BUY 
+})();
+
+</script>
+</body>
+</html>
++w.price;b.onclick=()=>{if(playerCash<w.price){status('Not enough cash.');return;}addCash(-w.price,'Weapon purchase');ownedV36[w.id]=true;ammoV36[w.id]=w.ammo;activeV36=w.id;saveInv();updateWeaponHUD();renderArmory();status(w.name+' purchased and equipped.');};}
+      row.append(left,b);$('weaponRowsV36').appendChild(row);
+    });
+  }
+  function updateWeaponHUD(){
+    const w=def(),e=$('weaponHUD');if(e)e.textContent=w.name+' · '+(ammoV36[activeV36]||0)+(aimV36?' · AIMING':'');
+    $('aimV36').textContent=aimV36?'LOWER':'AIM';
+  }
+  function weaponMesh(){
+    const g=new THREE.Group(),metal=mat('#252c34',.38,.65),grip=mat('#17191d',.85),brass=mat('#a77b37',.42,.55);
+    const add=(x,y,z,sx,sy,sz,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);g.add(o);return o;};
+    add(0,0,0,.075,.09,.38,metal);add(0,-.065,-.09,.065,.12,.11,grip);add(0,.045,.08,.035,.025,.11,brass);
+    g.visible=false;return g;
+  }
+  let gunV36=weaponMesh(),gunOwner=null;
+  function attachGun(){
+    if(!char||!char.userData)return;
+    if(gunOwner!==char){if(gunV36.parent)gunV36.parent.remove(gunV36);char.add(gunV36);gunOwner=char;}
+    const w=def();gunV36.scale.set(w.kind===2?1.55:w.kind===1?1.25:w.kind===3?1.45:1,1,1);
+    gunV36.position.set(.27,1.08,.37);gunV36.rotation.set(aimV36?-.04:0,0,w.kind===2?-.06:0);
+    gunV36.visible=!!pistolOwned||!!ownedV36[activeV36];
+    if(drv||PL.seat||!char.visible)gunV36.visible=false;
+  }
+  function setArmPose(){
+    if(!char||!char.userData.rig||!gunV36.visible)return;
+    const r=char.userData.rig;
+    r.arm[0].rotation.x=-.82;r.arm[1].rotation.x=-.72;
+    r.arm[0].rotation.z=.22;r.arm[1].rotation.z=-.18;
+    r.elbow[0].rotation.x=-.9;r.elbow[1].rotation.x=-.72;
+    if(aimV36){r.torso.rotation.x=-.035;r.head.rotation.x=-.025;}
+  }
+  const oldAnimV36=animateCharacter;
+  animateCharacter=function(ch,mode,t,speed){
+    if(PL.hijackAnim>0){const r=ch.userData.rig;if(r){r.arm[0].rotation.x=-.65;r.arm[1].rotation.x=-1.25;r.arm[1].rotation.z=-.3;r.torso.rotation.y=.18;r.leg[0].rotation.x=-.12;r.leg[1].rotation.x=.12;}return;}
+    oldAnimV36(ch,mode,t,speed);
+    if(ch===char&&ownedV36[activeV36]&&!drv&&!PL.seat){attachGun();setArmPose();}
+  };
+  function shoot(){
+    const w=def();if(!ownedV36[activeV36]||drv||PL.seat||insideBuilding||insideSafehouse){storyToast('Weapon unavailable here.');return;}
+    if(fireV36>0)return;
+    if((ammoV36[activeV36]||0)<=0){storyToast('OUT OF AMMO · VISIT THE ARMORY');return;}
+    fireV36=w.rate;ammoV36[activeV36]--;saveInv();updateWeaponHUD();
+    const facing=PL.face,range=activeV36==='shotgun'?17:activeV36==='rifle'?42:activeV36==='smg'?28:24;
+    let target=null,best=range;
+    for(const n of cits){if(!n.g.visible||n.mode==='down')continue;const dx=n.x-PL.x,dz=n.z-PL.z,d=Math.hypot(dx,dz);if(d>.5&&d<best){const a=Math.atan2(dx,dz),delta=Math.abs(wrapA(a-facing));if(delta<(aimV36?.32:.19)){best=d;target=n;}}}
+    if(target){target.hp=Math.max(0,(target.hp??100)-w.damage);target.mode=target.hp<=0?'down':'flee';target.t=target.hp<=0?6:3;const dx=target.x-PL.x,dz=target.z-PL.z,l=Math.hypot(dx,dz)||1;target.fcx=dx/l;target.fcz=dz/l;target.vx=target.fcx*3.8;target.vz=target.fcz*3.8;target.g.position.y=.08;if(target.hp<=0)target.g.visible=false;raiseWanted('Gunfire reported',2);storyToast(target.hp<=0?'TARGET DOWN':'TARGET HIT');}
+    else storyToast('SHOT FIRED');
+    // Brief recoil on the procedural arms; visual weapon flash is intentionally lightweight.
+    if(char&&char.userData.rig){char.userData.rig.arm[1].rotation.x-=.13;char.userData.rig.torso.rotation.x-=.025;}
+  }
+  $('aimV36').onclick=()=>{aimV36=!aimV36;updateWeaponHUD();};
+  $('shootV36').onclick=shoot;
+  $('armoryOpenV36').onclick=()=>{renderArmory();panel.style.display='flex';};
+  $('armoryCloseV36').onclick=()=>panel.style.display='none';
+  function hijackSequence(){
+    if(!curNear||!curNear.ai)return false;
+    const target=curNear;PL.hijackAnim=1.05;PL.jx=PL.jy=0;PL.run=false;aimV36=false;
+    target.v=0;target.ai=false;target.chase=false;
+    storyToast('Opening vehicle door…');
+    raiseWanted('Vehicle theft reported',1);
+    setTimeout(()=>{PL.hijackAnim=0;if(curNear===target||Math.hypot(target.x-PL.x,target.z-PL.z)<7){$('ent').dataset.hijackReady='1';const fn=baseEnter;fn();delete $('ent').dataset.hijackReady;}},850);
+    return true;
+  }
+  const baseEnter=$('ent').onclick;
+  $('ent').onclick=function(){
+    if(PL.hijackAnim>0)return;
+    if(curNear&&curNear.ai){if(hijackSequence())return;}
+    baseEnter&&baseEnter();
+  };
+  const oldPlayV36=playStep;
+  playStep=function(dt){oldPlayV36(dt);fireV36=Math.max(0,fireV36-dt);if(PL.hijackAnim>0){PL.hijackAnim=Math.max(0,PL.hijackAnim-dt);if(char&&char.userData.rig){const r=char.userData.rig;r.arm[0].rotation.x=-.65;r.arm[1].rotation.x=-1.25;r.torso.rotation.y=.18;}}if(!drv&&!PL.seat&&char&&char.visible){attachGun();}else if(gunV36)gunV36.visible=false;};
+  updateWeaponHUD();renderArmory();saveInv();
+  window.TLD_ACTIONS={weapons:defs,inventory:()=>({owned:clone(ownedV36),ammo:clone(ammoV36),active:activeV36}),shoot,openArmory:()=>{renderArmory();panel.style.display='flex';}};
+})();
+
 window.TLD={KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:()=>({PL,cars,cits,STORY})};
 })();
 
