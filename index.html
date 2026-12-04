@@ -720,6 +720,12 @@ function clearDyn(){for(let i=cars.length-1;i>=0;i--)if(!cars[i].keep)killCar(i)
 /* ---- traffic AI: lanes (drive on the left), signals, gaps, pedestrians ---- */
 const lanePt=(idx,cx,cz,al)=>[cx+DIRV[idx][0]*al+LEFTV[idx][0]*3,cz+DIRV[idx][1]*al+LEFTV[idx][1]*3];
 function aiStep(c,dt){
+  if(c.roadblock){
+    c.roadblockTimer-=dt;c.v=0;
+    if(c.g.userData.beacon){const f=Math.floor(gt*5)%2;c.g.userData.beacon.r.color.set(f?0xff2020:0x300808);c.g.userData.beacon.b.color.set(f?0x081030:0x2060ff);}
+    if(c.roadblockTimer<=0)c.dead=true;
+    return;
+  }
   const idx=c.idx,d=DIRV[idx],cx=ROADS[c.ni],cz=ROADS[c.nj],axis=idx%2?'x':'z';
   const along=(c.x-cx)*d[0]+(c.z-cz)*d[1],dStop=-11.5-along;
   let vt=c.vmax,tx,tz,turning=false;
@@ -1214,12 +1220,36 @@ function raiseWanted(reason='Reported crime',level=1){
 }
 function dispatchUnit(){
   if(!playing||!worldInit)return;
-  const M=CM[8],sp={m:8,name:'Blackwood Police',color:'#111418',wheel:1,spoiler:false,lights:true,neon:false};
+  const active=cars.filter(c=>c.ai&&c.kind==='police'&&c.chase&&!c.roadblock).length;
+  const desired=Math.min(3,1+Math.floor(Math.max(0,STORY.crime-1)/2));
+  if(active>=desired)return;
+  const sp={m:8,name:'Blackwood Police',color:'#111418',wheel:1,spoiler:false,lights:true,neon:false};
   const road=ROADS.reduce((a,b)=>Math.abs(b-PL.x)<Math.abs(a-PL.x)?b:a,ROADS[0]);
   const z=Math.max(-175,Math.min(175,PL.z+(PL.z>0?-34:34)));
-  const c=spawnCar(sp,road+3,z,PL.z>0?Math.PI:0,false,null,true);
+  const laneOffset=(active%2===0?1:-1)*(3+active*2.5);
+  const c=spawnCar(sp,road+laneOffset,z,PL.z>0?Math.PI:0,false,null,true);
   Object.assign(c,{idx:PL.z>0?2:0,ni:Math.max(0,ROADS.indexOf(road)),nj:Math.max(0,Math.min(NR-1,ROADS.reduce((a,b,i)=>Math.abs(b-z)<Math.abs(ROADS[a]-z)?i:a,0))),turn:null,dec:false,vmax:18+STORY.crime*2,v:7,chase:true,kind:'police'});
   if(c.g.userData.beacon)c.g.userData.beacon.visible=true;
+}
+// High-threat roadblocks are temporary parked police units placed ahead,
+// never directly on top of the player.
+let policeRoadblockCooldown=0;
+function deployPoliceRoadblock(){
+  if(!playing||!worldInit||STORY.crime<4)return;
+  if(cars.filter(c=>c.ai&&c.roadblock&&!c.dead).length>=2)return;
+  const yaw=drv?drv.h:PL.yaw,tx=PL.x+Math.sin(yaw)*34,tz=PL.z+Math.cos(yaw)*34;
+  const rx=ROADS.reduce((a,b)=>Math.abs(b-tx)<Math.abs(a-tx)?b:a,ROADS[0]);
+  const rz=ROADS.reduce((a,b)=>Math.abs(b-tz)<Math.abs(a-tz)?b:a,ROADS[0]);
+  const vertical=Math.abs(rx-tx)<Math.abs(rz-tz),sp={m:8,name:'Blackwood Police Roadblock',color:'#111418',wheel:1,spoiler:false,lights:true,neon:false};
+  for(let k=0;k<2;k++){
+    const x=vertical?rx+(k===0?-3.7:3.7):tx+(k===0?-3.7:3.7);
+    const z=vertical?tz+(k===0?-2.2:2.2):rz;
+    const h=vertical?Math.PI/2:0;
+    const c=spawnCar(sp,x,z,h,false,null,true);
+    Object.assign(c,{idx:vertical?1:0,ni:Math.max(0,ROADS.indexOf(rx)),nj:Math.max(0,ROADS.indexOf(rz)),turn:null,dec:false,vmax:0,v:0,chase:false,kind:'police',roadblock:true,roadblockTimer:24});
+    if(c.g.userData.beacon)c.g.userData.beacon.visible=true;
+  }
+  storyToast('POLICE ROADBLOCK AHEAD — Find another route!');
 }
 /* Modular enterable interiors for the city's shops and businesses. */
 function buildBusinessInterior(entry){
@@ -1304,7 +1334,14 @@ walkStep=function(dt){oldWalkStep(dt);if(PL.punch>0&&!walkStep._crime){walkStep.
 const oldEnterHandler=$('ent').onclick;
 $('ent').onclick=function(){if(insideBuilding){enterBusiness(null);return;}if(nearSafehouse||insideSafehouse){enterSafehouse();return;}if(nearBuilding){enterBusiness(nearBuilding);return;}oldEnterHandler();};
 const oldTrafficMgr=trafficMgr;
-trafficMgr=function(){oldTrafficMgr();if(STORY.crime>0){for(const c of cars)if(c.ai&&c.kind==='police'){c.chase=true;c.vmax=Math.max(c.vmax,18+STORY.crime*2);}}};
+trafficMgr=function(){
+  oldTrafficMgr();
+  if(STORY.crime>0){
+    for(const c of cars)if(c.ai&&c.kind==='police'&&!c.roadblock){c.chase=true;c.vmax=Math.max(c.vmax,18+STORY.crime*2);}
+    policeRoadblockCooldown=Math.max(0,policeRoadblockCooldown-(1/30));
+    if(STORY.crime>=4&&policeRoadblockCooldown<=0){deployPoliceRoadblock();policeRoadblockCooldown=42;}
+  }else policeRoadblockCooldown=0;
+};
 const oldPlayStep=playStep;
 playStep=function(dt){oldPlayStep(dt);storyStep(dt);};
 const oldStartPrologue=startPrologue;
