@@ -1784,11 +1784,6 @@ fireSidearm=function(){
   flash.position.copy(start);world.add(flash);
   setTimeout(()=>{world.remove(flash);flash.geometry.dispose();flash.material.dispose();},65);
 };
-const saveV16Base=saveV9;
-saveV9=function(){
-  if(drv){ensureVehicleDamageV16(drv);localStorage.setItem('tld_vehicle_hp_v16',String(drv.hp));}
-  return saveV16Base();
-};
 // Public API for the game: same builder, same saved data, same rig.
 window.TLD={KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:()=>({PL,cars,cits,STORY})};
 })();
