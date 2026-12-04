@@ -112,6 +112,27 @@ input[type=text]{width:100%;background:#232a36;border:1px solid var(--line);colo
 
 #v9menu{position:absolute;inset:0;z-index:20;background:#070b12eF;display:none;align-items:center;justify-content:center;padding:22px}#v9card{width:min(340px,92vw);background:#151e2a;border:1px solid #ffffff35;border-radius:16px;padding:20px;box-shadow:0 18px 50px #000b}#v9card h2{margin:0 0 8px;color:#e3a63b}#v9card p{color:#c4cfdd;font-size:12px}#v9card button{width:100%;margin-top:8px;padding:12px;border-radius:9px;background:#26374a;color:white;border:1px solid #ffffff30;font-weight:800}#v9top{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:3;display:flex;gap:6px}#v9top button{background:#101923eF;color:#fff;border:1px solid #ffffff35;border-radius:8px;padding:9px;font-weight:800}#fireb{background:#8e2929!important}#handbrake{background:#424d5c!important}#weaponHUD{position:absolute;left:12px;top:calc(62px + env(safe-area-inset-top,0px));z-index:3;color:#fff;background:#101923df;padding:6px 9px;border-radius:7px;font-size:11px;font-weight:800}
 #rainToggleV10{touch-action:manipulation}@media(max-width:520px){#rainToggleV10{top:48px;right:7px;padding:7px 9px;font-size:10px}}
+
+/* Version 25: clearer mobile layout — navigation and steering on the left. */
+#navigation{left:10px!important;right:auto!important;top:calc(10px + env(safe-area-inset-top,0px))!important}
+#driveControls{left:10px!important;right:auto!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important}
+#missionPanel{left:auto!important;right:10px!important;top:calc(10px + env(safe-area-inset-top,0px))!important;width:min(245px,48vw)!important}
+#obj{left:auto!important;right:10px!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;max-width:min(42vw,330px)!important}
+@media (orientation:landscape){
+ #navigation{left:10px!important;right:auto!important;top:10px!important;width:154px!important}
+ #mm{width:138px!important;height:138px!important}
+ #missionPanel{left:auto!important;right:10px!important;top:10px!important}
+ #driveControls{left:10px!important;right:auto!important;bottom:10px!important;grid-template-columns:repeat(2,68px)!important;grid-template-rows:54px 54px!important}
+ #obj{left:auto!important;right:10px!important;bottom:10px!important;max-width:35vw!important}
+}
+@media (max-width:700px) and (orientation:portrait){
+ #navigation{left:8px!important;right:auto!important;width:136px!important}
+ #mm{width:120px!important;height:120px!important}
+ #missionPanel{left:auto!important;right:8px!important;width:min(190px,49vw)!important}
+ #driveControls{left:8px!important;right:auto!important;grid-template-columns:repeat(2,64px)!important;grid-template-rows:50px 50px!important}
+ #obj{right:8px!important;left:auto!important;max-width:48vw!important}
+}
+
 </style>
 </head>
 <body>
@@ -1084,7 +1105,7 @@ function carHits(c,nx,nz){const sn=Math.sin(c.h),cs=Math.cos(c.h),hw=c.g.userDat
   for(const sx of [-1,0,1])for(const sz of [-1,0,1]){const lx=sx*hw,lz=sz*hl,wx=nx+lx*cs+lz*sn,wz=nz-lx*sn+lz*cs;if(hitsBox(wx,wz)||carBlocks(wx,wz,c)||Math.abs(wx)>212||Math.abs(wz)>212)return true;}return false;}
 function driveStep(dt){
   const c=drv,forward=CAR_INPUT.throttle,back=CAR_INPUT.reverse;
-  const st=CAR_INPUT.right-CAR_INPUT.left;
+  const st=CAR_INPUT.left-CAR_INPUT.right;
   const braking=typeof handbrake!=='undefined'&&handbrake;
   // Separate pedals: pressing the opposite direction brakes first, then reverses.
   if(forward>.05){
@@ -2186,6 +2207,14 @@ playStep=function(dt){playStepTaxiBaseV24(dt);stepTaxiV24(dt);};
 // Public API for the game: same builder, same saved data, same rig.
 window.TLD={KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:()=>({PL,cars,cits,STORY})};
 })();
+
+/* Version 25: colour clarity and lighter rendering profile for mobile GPUs. */
+R.setPixelRatio(Math.min(devicePixelRatio||1,MOBILE_GPU?0.62:1.2));
+R.toneMappingExposure=1.28;
+S.background=new THREE.Color(0x263b55);
+S.fog=new THREE.Fog(0x263b55,24,118);
+hemi.intensity=.82;
+rim.intensity=.38;
 </script>
 </body>
 </html>
