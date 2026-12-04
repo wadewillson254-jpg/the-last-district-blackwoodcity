@@ -1488,14 +1488,16 @@ function playStep(dt){
   // Vehicle chase camera pulls back and lifts with speed; reverse yaw is already
   // flipped above, so the same follow rig looks toward the road behind the car.
   const carSpeed=drv?Math.min(1,Math.abs(drv.v)/28):0;
-  const dist=drv?9.2+carSpeed*2.0:6.0,hgt=drv?3.8+carSpeed*.45:3.55;
+  const aimMode=!!(typeof aimV36!=='undefined'&&aimV36&&!drv&&!PL.seat),dist=drv?9.2+carSpeed*2.0:(aimMode?.18:6.0),hgt=drv?3.8+carSpeed*.45:(aimMode?1.62:3.55);
   let dd=dist;
   while(dd>2&&hitsBox(PL.x-f.x*dd,PL.z-f.z*dd))dd-=.5;
   const camHeight=hgt*(dd/dist)+.6;
-  camPos.set(PL.x-f.x*dd,camHeight,PL.z-f.z*dd);
-  C.position.lerp(camPos,1-Math.exp(-(drv?6.5:8)*dt));
-  const lookAhead=drv?2.5+carSpeed*4.0:2.5;
-  C.lookAt(PL.x+f.x*lookAhead,drv?1.25:1.15,PL.z+f.z*lookAhead);
+  camPos.set(PL.x-f.x*dd,aimMode?1.62:camHeight,PL.z-f.z*dd);
+  C.position.lerp(camPos,1-Math.exp(-(aimMode?13:drv?6.5:8)*dt));
+  const lookAhead=aimMode?18:drv?2.5+carSpeed*4.0:2.5;
+  C.lookAt(PL.x+f.x*lookAhead,aimMode?1.58:drv?1.25:1.15,PL.z+f.z*lookAhead);
+  const targetFov=aimMode?34:48;if(Math.abs(C.fov-targetFov)>.1){C.fov+=(targetFov-C.fov)*(1-Math.exp(-10*dt));C.updateProjectionMatrix();}
+  if(char&&aimMode)char.visible=false;else if(char&&!drv&&!PL.seat)char.visible=true;
   key.position.set(PL.x+8,18,PL.z+10);key.target.position.set(PL.x,0,PL.z);
   const tr=world.userData.train;if(tr){tr.position.x+=16*dt;if(tr.position.x>240)tr.position.x=-240;}
   curNear=null;curBench=null;const eb=$('ent');
@@ -2768,6 +2770,48 @@ rim.intensity=.34;
     },{once:true,capture:true});
   }
   window.TLD_MISSION_FLOW={plaza:{x:30,z:39},getTarget:()=>objectiveTarget?objectiveTarget():null,debug:()=>({mission:STORY.index,player:{x:PL.x,z:PL.z},maya:mayaV15?{x:mayaV15.x,z:mayaV15.z}:null,voicePlayed})};
+})();
+
+
+/* Version 41: declutter mobile HUD and add smooth first-person aim camera. */
+(function installCleanHUDV41(){
+ const css=document.createElement('style');
+ css.textContent=`
+ /* Remove duplicated action controls and free the view. */
+ #v9top #fireb,#v9top #handbrake{display:none!important}
+ #v9top{left:12px!important;top:calc(10px + env(safe-area-inset-top,0px))!important}
+ #v9top button{padding:8px 12px!important;font-size:13px!important}
+ #weaponHUD{left:12px!important;top:calc(56px + env(safe-area-inset-top,0px))!important;max-width:190px;font-size:10px!important;padding:5px 8px!important}
+ #actionDockV36{right:12px!important;bottom:calc(92px + env(safe-area-inset-bottom,0px))!important;gap:6px!important;flex-direction:row!important;align-items:center!important}
+ #actionDockV36 button{min-width:58px!important;height:42px!important;padding:7px 9px!important;font-size:11px!important;border-radius:9px!important}
+ #actionDockV36 #armoryOpenV36{min-width:66px!important}
+ #tldVoicePanel{left:12px!important;right:auto!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;padding:4px!important;gap:4px!important;background:#101722bd!important}
+ #tldVoicePanel #tldVoiceVolume,#tldVoicePanel #tldVoiceMaya,#tldVoicePanel #tldVoiceSkip{display:none!important}
+ #tldVoicePanel #tldVoiceToggle{font-size:9px!important;padding:5px 7px!important}
+ #tldVoiceCaption{bottom:calc(58px + env(safe-area-inset-bottom,0px))!important;max-width:84vw!important}
+ #tldMissionNavV40{top:calc(12px + env(safe-area-inset-top,0px))!important;min-width:145px!important;max-width:42vw!important;right:12px!important;left:auto!important;transform:none!important;font-size:9px!important;padding:5px 7px!important}
+ #tldMissionToastV40{bottom:calc(70px + env(safe-area-inset-bottom,0px))!important}
+ #aimCrosshairV41{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:20px;height:20px;z-index:12;display:none;pointer-events:none}
+ #aimCrosshairV41:before,#aimCrosshairV41:after{content:'';position:absolute;background:#fff;box-shadow:0 0 3px #000}
+ #aimCrosshairV41:before{left:9px;top:1px;width:2px;height:18px}
+ #aimCrosshairV41:after{left:1px;top:9px;width:18px;height:2px}
+ #aimCrosshairV41 i{position:absolute;left:8px;top:8px;width:4px;height:4px;border:1px solid #fff;border-radius:50%}
+ #aimModeHintV41{position:absolute;left:50%;top:calc(50% + 18px);transform:translateX(-50%);z-index:12;color:#fff;background:#07101bbd;padding:3px 7px;border-radius:4px;font:700 9px system-ui;display:none;pointer-events:none}
+ @media(orientation:landscape){#actionDockV36{bottom:calc(20px + env(safe-area-inset-bottom,0px))!important}}
+ `;
+ document.head.appendChild(css);
+ const cross=document.createElement('div');cross.id='aimCrosshairV41';cross.innerHTML='<i></i>';$('play').appendChild(cross);
+ const hint=document.createElement('div');hint.id='aimModeHintV41';hint.textContent='AIM · TAP LOWER TO EXIT';$('play').appendChild(hint);
+ const aimButton=$('aimV36'),baseAim=aimButton.onclick;
+ aimButton.onclick=function(){if(drv||PL.seat)return;baseAim.call(this);const on=!!aimV36;cross.style.display=on?'block':'none';hint.style.display=on?'block':'none';this.textContent=on?'LOWER':'AIM';};
+ const baseShoot=$('shootV36').onclick;
+ $('shootV36').onclick=function(){if(!aimV36){aimButton.onclick();}baseShoot.call(this);};
+ const baseEnterV41=$('ent').onclick;
+ $('ent').addEventListener('click',()=>{if(aimV36){aimV36=false;cross.style.display='none';hint.style.display='none';aimButton.textContent='AIM';updateWeaponHUD();}},true);
+ function refreshAim(){const on=!!aimV36&&!drv&&!PL.seat;cross.style.display=on?'block':'none';hint.style.display=on?'block':'none';}
+ const oldStepV41=playStep;
+ playStep=function(dt){oldStepV41(dt);refreshAim();};
+ window.TLD_HUD_V41={aim:()=>!!aimV36,layout:'compact',camera:'smooth first-person aim zoom'};
 })();
 
 window.TLD=Object.assign(window.TLD||{}, {KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:window.TLD&&typeof window.TLD.debug==='function'?window.TLD.debug:()=>({PL,cars,cits,STORY})});
