@@ -2694,6 +2694,82 @@ rim.intensity=.34;
   window.TLD_ACTIONS={weapons:defs,inventory:()=>({owned:clone(ownedV36),ammo:clone(ammoV36),active:activeV36}),shoot,openArmory:()=>{renderArmory();panel.style.display='flex';}};
 })();
 
+
+/* Version 40: GTA-style mission HUD, reliable plaza navigation, and mission-timed voice playback. */
+(function installMissionFlowV40(){
+  const css=document.createElement('style');
+  css.textContent=`
+  #tldMissionNavV40{position:absolute;left:50%;top:calc(58px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:24;min-width:190px;max-width:78%;padding:7px 12px;border:1px solid #d9e6c755;border-radius:5px;background:linear-gradient(90deg,#111a13eF,#263323eF);color:#f5f2dc;font:800 11px system-ui;letter-spacing:1px;text-align:center;text-shadow:1px 2px #000;pointer-events:none;box-shadow:0 3px 12px #0008}
+  #tldMissionNavV40 small{display:block;color:#b8d89a;font-size:9px;letter-spacing:1.3px;margin-top:3px}
+  #tldMissionNavV40 b{color:#f4d36b}
+  #tldMissionToastV40{position:absolute;left:50%;bottom:calc(105px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:23;width:max-content;max-width:88%;padding:6px 10px;background:#090d0ddd;border-radius:3px;color:#fff;font:700 12px system-ui;text-align:center;text-shadow:1px 2px #000;pointer-events:none}
+  #missionName,#missionText,#obj{ text-shadow:1px 2px 2px #000!important}
+  #weaponHUD{background:#10170fe8!important;border:1px solid #b7c58b66!important;color:#f5e8b4!important;text-shadow:1px 2px #000!important}
+  #miniCanvas,#minimap,canvas#mini{border:3px solid #111!important;box-shadow:0 2px 8px #000b}
+  `;
+  document.head.appendChild(css);
+  const nav=document.createElement('div');nav.id='tldMissionNavV40';nav.innerHTML='<b>GPS DESTINATION</b><small>FOLLOW THE GREEN ROUTE</small>';$('play').appendChild(nav);
+  const toast=document.createElement('div');toast.id='tldMissionToastV40';toast.textContent='';toast.style.display='none';$('play').appendChild(toast);
+  let plazaBeacon=null,plazaLabel=null,voicePlayed=false,lastNavText='';
+  function ensurePlazaBeacon(){
+    if(plazaBeacon||!world)return;
+    plazaBeacon=new THREE.Group();plazaBeacon.position.set(30,.1,39);
+    const ring=new THREE.Mesh(new THREE.RingGeometry(1.5,1.9,32),new THREE.MeshBasicMaterial({color:0x65f39b,transparent:true,opacity:.95,side:THREE.DoubleSide}));
+    ring.rotation.x=-Math.PI/2;plazaBeacon.add(ring);
+    const beam=new THREE.Mesh(new THREE.CylinderGeometry(.12,.42,8,12,1,true),new THREE.MeshBasicMaterial({color:0x65f39b,transparent:true,opacity:.25,depthWrite:false}));
+    beam.position.y=4;plazaBeacon.add(beam);
+    const cap=new THREE.Mesh(new THREE.ConeGeometry(.7,1.4,12),new THREE.MeshBasicMaterial({color:0x8affb4,transparent:true,opacity:.95}));
+    cap.position.y=8.1;plazaBeacon.add(cap);world.add(plazaBeacon);
+    const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#08130de8';ctx.fillRect(4,4,504,120);ctx.strokeStyle='#75f4a2';ctx.lineWidth=5;ctx.strokeRect(4,4,504,120);
+    ctx.fillStyle='#ffffff';ctx.font='bold 52px Arial';ctx.textAlign='center';ctx.fillText('CENTRAL PLAZA',256,82);
+    const tex=new THREE.CanvasTexture(canvas),sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+    sprite.position.set(30,10,39);sprite.scale.set(12,3,1);world.add(sprite);plazaLabel=sprite;
+  }
+  function showNav(){
+    if(!nav||!playing)return;
+    const target=objectiveTarget?objectiveTarget():null;
+    if(!target){nav.style.display='none';return;}
+    nav.style.display='block';
+    let name='MISSION OBJECTIVE';
+    if(STORY.index===8)name='CENTRAL PLAZA · MAYA';
+    else if(STORY.index===9)name='EASTERN SERVICE ROAD';
+    else if(STORY.index===10)name='ENCRYPTED DRIVE';
+    else if(STORY.index===11||STORY.index===12)name='SAFEHOUSE';
+    const d=Math.round(Math.hypot(target[0]-PL.x,target[1]-PL.z));
+    const line=name+' · '+d+' m';
+    if(line!==lastNavText){nav.innerHTML='<b>GPS · '+name+'</b><small>'+(d<7?'DESTINATION REACHED':'FOLLOW THE GREEN ROUTE · '+d+' m')+'</small>';lastNavText=line;}
+  }
+  const oldMissionV40=setMission;
+  setMission=function(i){
+    oldMissionV40(i);
+    if(i===8){voicePlayed=false;ensurePlazaBeacon();setStoryMarker(30,39,0x65f39b);selectedNavTargetV32=null;lastNavMissionV32=STORY.index;storyToast('GPS SET — CENTRAL PLAZA · FIND MAYA');}
+    if(i===9&&!voicePlayed){
+      voicePlayed=true;
+      if(window.TLDVoice){window.TLDVoice.stop();window.TLDVoice.playMayaScene();}
+      if(plazaBeacon)plazaBeacon.visible=false;if(plazaLabel)plazaLabel.visible=false;
+    }
+  };
+  const oldPlayV40=playStep;
+  playStep=function(dt){
+    oldPlayV40(dt);
+    if(STORY.index===8){ensurePlazaBeacon();if(plazaBeacon){plazaBeacon.rotation.y+=dt*.55;const pulse=1+Math.sin(gt*2.5)*.08;plazaBeacon.scale.setScalar(pulse);}showNav();}
+    else if(STORY.index>=9)showNav();
+    else nav.style.display='none';
+  };
+  // Audio is unlocked on the first real touch. If a mission line was queued
+  // before that touch, start it now rather than leaving the player in silence.
+  if(window.TLDVoice&&!window.TLDVoice._unlockV40){
+    window.TLDVoice._unlockV40=true;
+    $('play').addEventListener('pointerdown',()=>{
+      const v=window.TLDVoice;v.unlocked=true;
+      if(v.audio&&v.busy){v.audio.play().catch(()=>{});}
+      else v.next();
+    },{once:true,capture:true});
+  }
+  window.TLD_MISSION_FLOW={plaza:{x:30,z:39},getTarget:()=>objectiveTarget?objectiveTarget():null,debug:()=>({mission:STORY.index,player:{x:PL.x,z:PL.z},maya:mayaV15?{x:mayaV15.x,z:mayaV15.z}:null,voicePlayed})};
+})();
+
 window.TLD=Object.assign(window.TLD||{}, {KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:window.TLD&&typeof window.TLD.debug==='function'?window.TLD.debug:()=>({PL,cars,cits,STORY})});
 })();
 
