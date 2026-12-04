@@ -2675,7 +2675,8 @@ rim.intensity=.34;
     world.add(line);setTimeout(()=>{world.remove(line);geo.dispose();line.material.dispose();},95);
     if(window.TLD_FP_HANDS_V42)window.TLD_FP_HANDS_V42.userData.recoil=.12;
     if(target){
-      if(target.hp==null){target.maxHp=target.hostile||target.storyEnemy||/gang|villain|enemy|thug|guard|red king/i.test(target.name||'')?65:50;target.hp=target.maxHp;}
+      if(target.gang||target.hostile||target.storyEnemy||/gang|villain|enemy|thug|guard|red king/i.test(target.name||'')){target.maxHp=65;if(target.hp==null||target.hp>65)target.hp=65;}
+      else if(target.hp==null){target.maxHp=50;target.hp=50;}
       const max=target.maxHp||50;target.hp=Math.max(0,target.hp-w.damage);
       target.mode=target.hp<=0?'down':'flee';target.t=target.hp<=0?6:3;
       const dx=target.x-PL.x,dz=target.z-PL.z,l=Math.hypot(dx,dz)||1;target.fcx=dx/l;target.fcz=dz/l;target.vx=target.fcx*3.8;target.vz=target.fcz*3.8;target.g.position.y=.08;
@@ -2865,10 +2866,10 @@ rim.intensity=.34;
  #walkActions button:after,#driveControls button:after{font-size:8px;font-weight:900;letter-spacing:.5px}
  #zl:before{content:'◉'}#zr:before{content:'↗'}#ent:before{content:'↔'}
  #driveControls .steer:first-child:before{content:'◀'}#driveControls .steer:last-child:before{content:'▶'}
- #driveControls .gas:before{content:'▲'}#driveControls .brake:before{content:'■'}#driveControls .reverse:before{content:'▼'}
- #driveControls .gas:after{content:'GAS'}#driveControls .brake:after{content:'BRAKE'}#driveControls .reverse:after{content:'REV'}
- #walkActions #run:before{content:'»'}#walkActions #jump:before{content:'↑'}#walkActions #punch:before{content:'✊'}
- #walkActions #run:after{content:'RUN'}#walkActions #jump:after{content:'JUMP'}#walkActions #punch:after{content:'HIT'}
+ #driveControls #accelerate:before{content:'▲'}#driveControls #brake:before{content:'■'}#driveControls #reverse:before{content:'▼'}
+ #driveControls #accelerate:after{content:'GAS'}#driveControls #brake:after{content:'BRAKE'}#driveControls #reverse:after{content:'REV'}
+ #walkActions #runb:before{content:'»'}#walkActions #jumpb:before{content:'↑'}#walkActions #punchb:before{content:'✊'}
+ #walkActions #runb:after{content:'RUN'}#walkActions #jumpb:after{content:'JUMP'}#walkActions #punchb:after{content:'HIT'}
  #tldMissionNavV40{font-size:10px!important;max-width:65%!important;padding:5px 8px!important}
  #tldVoicePanel,#voicePanel,#tldVoiceControls{transform:scale(.82);transform-origin:left bottom}
  #tldAimReticleV42{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22px;height:22px;z-index:21;pointer-events:none;display:none}
