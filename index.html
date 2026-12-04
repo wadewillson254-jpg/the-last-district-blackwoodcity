@@ -2124,6 +2124,65 @@ playStep=function(dt){
   stepCourierV23(dt);
 };
 
+// Version 24: Blackwood Taxi — passenger pickup and paid city ride.
+const taxiV24={ready:false,stage:0,cooldown:0,completed:0,pulse:0,marker:null,button:null,passenger:null};
+const taxiStartV24={x:0,z:-60},taxiPickupV24={x:120,z:-60},taxiDropV24={x:-120,z:-60};
+function taxiSetMarkerV24(x,z){
+  if(taxiV24.marker){world.remove(taxiV24.marker);taxiV24.marker.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+  const g=new THREE.Group();g.position.set(x,.08,z);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.25,.075,8,28),new THREE.MeshBasicMaterial({color:0xffcf62,transparent:true,opacity:.95}));
+  ring.rotation.x=Math.PI/2;g.add(ring);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.04,.18,2.6,9,1,true),new THREE.MeshBasicMaterial({color:0xffcf62,transparent:true,opacity:.25,depthWrite:false}));
+  beam.position.y=1.35;g.add(beam);g.userData.ring=ring;g.userData.beam=beam;world.add(g);taxiV24.marker=g;
+}
+function taxiMakePassengerV24(){
+  const g=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.34,.4,.95,8),new THREE.MeshStandardMaterial({color:0x263f62,roughness:.85}));
+  body.position.y=.92;g.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.25,10,8),new THREE.MeshStandardMaterial({color:0xb87955,roughness:.9}));
+  head.position.y=1.62;g.add(head);
+  const legs=new THREE.Mesh(new THREE.BoxGeometry(.48,.62,.3),new THREE.MeshStandardMaterial({color:0x20242b,roughness:.9}));
+  legs.position.set(0,.3,0);g.add(legs);g.position.set(taxiPickupV24.x,0,taxiPickupV24.z+2);world.add(g);return g;
+}
+function initTaxiV24(){
+  if(taxiV24.ready||!worldInit)return;
+  taxiV24.ready=true;taxiSetMarkerV24(taxiStartV24.x,taxiStartV24.z);
+  taxiV24.passenger=taxiMakePassengerV24();
+  const b=document.createElement('button');b.id='taxiJobV24';b.textContent='START TAXI JOB';
+  b.style.cssText='position:absolute;left:50%;transform:translateX(-50%);bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:7;display:none;border:1px solid #ffdb82;border-radius:9px;background:#493719ed;color:#fff8e9;padding:13px 18px;font:900 12px system-ui;letter-spacing:.5px;box-shadow:0 5px 20px #0009;touch-action:manipulation;';
+  b.addEventListener('click',()=>{
+    if(!taxiV24.ready)return;
+    if(taxiV24.stage===0&& !drv&&!PL.seat&&!insideBuilding&&!insideSafehouse&&Math.hypot(PL.x-taxiStartV24.x,PL.z-taxiStartV24.z)<5){
+      if(taxiV24.cooldown>0){storyToast('TAXI DISPATCH IS WAITING FOR NEW FARES');return;}
+      taxiV24.stage=1;taxiSetMarkerV24(taxiPickupV24.x,taxiPickupV24.z);storyToast('NEW FARE — PICK UP THE PASSENGER AT THE NORTHSIDE CORNER');
+    }else if(taxiV24.stage===1&&!drv&&!PL.seat&&!insideBuilding&&!insideSafehouse&&Math.hypot(PL.x-taxiPickupV24.x,PL.z-taxiPickupV24.z)<5){
+      taxiV24.stage=2;if(taxiV24.passenger)taxiV24.passenger.visible=false;
+      taxiSetMarkerV24(taxiDropV24.x,taxiDropV24.z);storyToast('PASSENGER ON BOARD — DRIVE TO THE SOUTH DISTRICT');
+    }else if(taxiV24.stage===2&&drv&&Math.hypot(PL.x-taxiDropV24.x,PL.z-taxiDropV24.z)<8){
+      taxiV24.stage=0;taxiV24.completed++;taxiV24.cooldown=45;
+      if(taxiV24.passenger)taxiV24.passenger.visible=true;
+      taxiSetMarkerV24(taxiStartV24.x,taxiStartV24.z);
+      addCash(400,'TAXI FARE');storyToast('FARE COMPLETE · TAXI JOBS: '+taxiV24.completed);
+    }
+  });
+  $('play').appendChild(b);taxiV24.button=b;
+}
+function stepTaxiV24(dt){
+  if(!playing||!worldInit)return;
+  initTaxiV24();if(!taxiV24.ready)return;
+  taxiV24.cooldown=Math.max(0,taxiV24.cooldown-dt);taxiV24.pulse+=dt;
+  if(taxiV24.marker){taxiV24.marker.userData.ring.rotation.z+=dt*.65;taxiV24.marker.userData.beam.material.opacity=.19+Math.sin(taxiV24.pulse*2)*.07;}
+  const target=taxiV24.stage===1?taxiPickupV24:taxiV24.stage===2?taxiDropV24:taxiStartV24;
+  const d=Math.hypot(PL.x-target.x,PL.z-target.z);
+  const valid=taxiV24.stage===2?drv&&d<8:!drv&&!PL.seat&&!insideBuilding&&!insideSafehouse&&d<5;
+  if(taxiV24.button){
+    taxiV24.button.textContent=taxiV24.stage===0?'START TAXI JOB':taxiV24.stage===1?'PICK UP PASSENGER':'DROP OFF PASSENGER · EARN $400';
+    taxiV24.button.style.display=valid&&(taxiV24.stage!==0||taxiV24.cooldown<=0)?'block':'none';
+  }
+}
+const playStepTaxiBaseV24=playStep;
+playStep=function(dt){playStepTaxiBaseV24(dt);stepTaxiV24(dt);};
+
 // Public API for the game: same builder, same saved data, same rig.
 window.TLD={KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:()=>({PL,cars,cits,STORY})};
 })();
