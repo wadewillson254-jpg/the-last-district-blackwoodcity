@@ -1866,6 +1866,54 @@ citStep=function(n,dt){
     }
   }
 };
+// Version 19: incoming-fire reactions and gang suppression.
+let gangSuppressionToastV19=0;
+const fireSidearmSuppressionBaseV19=fireSidearm;
+fireSidearm=function(){
+  const ammoBefore=pistolAmmo;
+  fireSidearmSuppressionBaseV19();
+  if(pistolAmmo===ammoBefore)return;
+  let nearest=null,nearestD=18;
+  for(const n of cits){
+    if(!n.gang||n.mode!=='gang'||!n.g||!n.g.visible)continue;
+    const d=Math.hypot(n.x-PL.x,n.z-PL.z);
+    if(d>nearestD)continue;
+    const a=Math.abs(wrapA(Math.atan2(n.x-PL.x,n.z-PL.z)-PL.face));
+    if(a>.55)continue;
+    nearest=n;nearestD=d;
+  }
+  if(nearest){
+    nearest.suppressedUntilV19=gt+1.15;
+    nearest.attackCooldown=Math.max(nearest.attackCooldown||0,.9);
+    nearest.coverSideV19=Math.sin(gt+(nearest.gangSeed||0))>=0?1:-1;
+    if(gangSuppressionToastV19<=0){
+      storyToast('HOSTILE SUPPRESSED — PRESS THE ADVANTAGE!');
+      gangSuppressionToastV19=4;
+    }
+  }
+};
+const citStepSuppressionBaseV19=citStep;
+citStep=function(n,dt){
+  if(n.gang&&n.mode==='gang'&&n.suppressedUntilV19>gt){
+    const dx=PL.x-n.x,dz=PL.z-n.z,aim=Math.atan2(dx,dz);
+    const side=n.coverSideV19||1,step=Math.min(1.05,dt*2.6);
+    const nx=n.x+Math.cos(aim)*step*side;
+    const nz=n.z-Math.sin(aim)*step*side;
+    if(!hitsBox(nx,nz)&&!carBlocks(nx,nz,null)){
+      n.x=nx;n.z=nz;
+    }
+    n.attackCooldown=Math.max(n.attackCooldown||0,.55);
+  }
+  citStepSuppressionBaseV19(n,dt);
+};
+const playStepSuppressionBaseV19=playStep;
+playStep=function(dt){
+  gangSuppressionToastV19=Math.max(0,gangSuppressionToastV19-dt);
+  playStepSuppressionBaseV19(dt);
+};
+// Keep the public debug surface useful for checking the new combat state.
+const tldDebugBaseV19=window.TLD.debug;
+window.TLD.debug=()=>({...tldDebugBaseV19(),combat:{suppressedGang:cits.filter(n=>n.gang&&n.suppressedUntilV19>gt).length}});
 // The small weapon meshes are attached only to hostile NPCs; civilian and
 // player character rigs remain unchanged.
 // Public API for the game: same builder, same saved data, same rig.
