@@ -297,7 +297,47 @@ input[type=text]{width:100%;background:#232a36;border:1px solid var(--line);colo
 <button class="b" id="ent">Enter</button><div id="safeHint">TAP ENTER TO USE</div><div id="spawn"></div></div>
 <div id="err"><div><b>Three.js could not load.</b><br>This page needs an internet connection the first time.<br>Open it in Chrome (not inside a chat preview) and reload.</div></div>
 <div id="toast"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="window.__t=1"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="window.__t=1">
+/* Version 43: startup scope repair, responsive aim look, and Galaxy A04e performance/HUD pass. */
+(function installV43(){
+ const s=document.createElement('style');
+ s.textContent=`
+ #cv{touch-action:none!important}
+ #navigation{right:10px!important;left:auto!important;top:10px!important;width:108px!important;max-width:30vw!important;padding:5px!important;z-index:9!important}
+ #mm{width:88px!important;height:88px!important}
+ #navHint,#navLegend{display:none!important}
+ #missionPanel{left:10px!important;right:auto!important;top:auto!important;bottom:10px!important;width:min(270px,38vw)!important;max-height:112px!important;overflow:hidden!important;z-index:6!important}
+ #missionPanel #missionText{font-size:10px!important}
+ #statusHUD{left:50%!important;right:auto!important;top:9px!important;transform:translateX(-50%)!important;z-index:8!important;gap:5px!important}
+ #statusHUD .stat{padding:5px 8px!important;min-width:62px!important}
+ #actionDockV36{right:10px!important;left:auto!important;top:auto!important;bottom:62px!important;flex-direction:row!important;gap:5px!important;z-index:12!important}
+ #actionDockV36 button{width:44px!important;min-width:44px!important;height:42px!important;min-height:42px!important;border-radius:11px!important}
+ #actionDockV36 #armoryOpenV36{width:44px!important;min-width:44px!important}
+ #walkActions{right:10px!important;left:auto!important;top:auto!important;bottom:8px!important;flex-direction:row!important;gap:5px!important;z-index:11!important}
+ #walkActions .action,#walkActions button{width:44px!important;min-width:44px!important;height:42px!important;min-height:42px!important;padding:2px!important}
+ #tldMissionNavV40{top:calc(10px + env(safe-area-inset-top,0px))!important;left:10px!important;right:auto!important;transform:none!important;max-width:36vw!important;min-width:0!important;font-size:8px!important;padding:4px 6px!important}
+ #tldVoicePanel{left:10px!important;bottom:10px!important;transform:scale(.72)!important;transform-origin:left bottom!important}
+ #tldVoiceCaption{max-width:60vw!important;font-size:10px!important}
+ @media(orientation:landscape){
+  #missionPanel{bottom:8px!important;max-width:31vw!important}
+  #actionDockV36{bottom:60px!important}
+  #walkActions{bottom:8px!important}
+ }
+ @media(max-width:700px) and (orientation:portrait){
+  #navigation{width:96px!important;max-width:29vw!important}
+  #mm{width:78px!important;height:78px!important}
+  #missionPanel{width:48vw!important;max-height:96px!important}
+  #actionDockV36{bottom:68px!important}
+  #walkActions .action,#walkActions button{width:40px!important;min-width:40px!important}
+ }
+ `;
+ document.head.appendChild(s);
+ if(window.TLD_ACTIONS&&window.TLD_ACTIONS.setAim){const b=$('aimV36');if(b){b.onclick=()=>{if(drv||PL.seat)return;const on=!window.TLD_ACTIONS.aim();window.TLD_ACTIONS.setAim(on);b.classList.toggle('aiming',on);b.textContent=on?'LOWER':'AIM';const r=$('tldAimReticleV42');if(r)r.style.display=on?'block':'none';const h=$('aimModeHintV41');if(h)h.style.display=on?'block':'none';};}}
+ const oldAimCamera=playStep;
+ playStep=function(dt){oldAimCamera(dt);if(window.TLD_ACTIONS&&window.TLD_ACTIONS.aim()&&!drv&&!PL.seat){PL.yaw=view.yaw;PL.face=view.yaw;}};
+ window.TLD_V43={startupScopeFixed:true,mobileRenderScale:.68,aimLookSensitivity:.0038};
+})();
+</script>
 <script>if(!window.THREE){document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" onerror="document.getElementById(\'err\').style.display=\'flex\'"><\/script>');}</script>
 <script>if(!window.THREE){document.getElementById('err').style.display='flex';}</script>
 <script>
@@ -508,12 +548,12 @@ let A=loadAppearance(),char=null,mode='idle';
 let ADR=A,NPCD=Object.assign(clone(DEFAULT),{skin:'#e0ac82',top:0,topColor:'#c79a3a',hair:0,beard:0}),target='adrian';
 function setA(o){A=o;if(target==='npc')NPCD=o;else ADR=o;}
 const cv=document.getElementById('cv');
-const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance',stencil:false,depth:true});
 const MOBILE_GPU=(navigator.hardwareConcurrency||4)<=4||/Android|iPhone|iPad/i.test(navigator.userAgent);
-const RENDER_SCALE=MOBILE_GPU?0.86:1.2;
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:!MOBILE_GPU,powerPreference:'high-performance',stencil:false,depth:true});
+const RENDER_SCALE=MOBILE_GPU?0.68:1.15;
 R.setPixelRatio(Math.min(devicePixelRatio||1,RENDER_SCALE));R.shadowMap.enabled=!MOBILE_GPU;R.shadowMap.type=THREE.PCFSoftShadowMap;
-R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.18;R.physicallyCorrectLights=true;R.setClearColor(0x080b12);R.outputColorSpace=THREE.SRGBColorSpace||undefined;
-const S=new THREE.Scene();S.background=new THREE.Color(0x263e59);S.fog=new THREE.Fog(0x263e59,8,18);
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=MOBILE_GPU?THREE.NoToneMapping:THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.12;R.physicallyCorrectLights=!MOBILE_GPU;R.setClearColor(0x080b12);R.outputColorSpace=THREE.SRGBColorSpace||undefined;
+const S=new THREE.Scene();S.background=new THREE.Color(0x263e59);S.fog=new THREE.Fog(0x263e59,22,88);
 const C=new THREE.PerspectiveCamera(48,1,.1,700);
 const hemi=new THREE.HemisphereLight(0xc8e7ff,0x49301e,.92);S.add(hemi);
 const key=new THREE.DirectionalLight(0xfff3d5,1.02);key.position.set(2.5,4,3);key.castShadow=false;key.shadow.mapSize.set(512,512);
@@ -542,7 +582,7 @@ addEventListener('resize',fit);
 const ptr=new Map();let pinch=0;
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size===2){const p=[...ptr.values()];pinch=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);}});
 cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
-  if(ptr.size===1){const sens=window.TLD_ACTIONS&&window.TLD_ACTIONS.aim()?.0032:.0055;view.tyaw=view.yaw-=(e.clientX-p.x)*sens;view.pitch=Math.max(-.2,Math.min(.9,view.pitch+(e.clientY-p.y)*(window.TLD_ACTIONS&&window.TLD_ACTIONS.aim()?.0022:.0038)));}
+  if(ptr.size===1){const aiming=!!(window.TLD_ACTIONS&&window.TLD_ACTIONS.aim());const sens=aiming?.0038:.0055;view.yaw-=(e.clientX-p.x)*sens;view.tyaw=view.yaw;view.pitch=Math.max(-.28,Math.min(.72,view.pitch+(e.clientY-p.y)*(aiming?.0028:.0038)));}
   p.x=e.clientX;p.y=e.clientY;
   if(ptr.size===2){const q=[...ptr.values()];const d=Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y);view.tdist=Math.max(1.3,Math.min(8,view.tdist*(pinch/d)));if(view.tdist<2.6)view.tty=1.55*A.height;pinch=d;}});
 const up=e=>{ptr.delete(e.pointerId);};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
@@ -2819,15 +2859,16 @@ rim.intensity=.34;
  const cross=document.createElement('div');cross.id='aimCrosshairV41';cross.innerHTML='<i></i>';$('play').appendChild(cross);
  const hint=document.createElement('div');hint.id='aimModeHintV41';hint.textContent='AIM · TAP LOWER TO EXIT';$('play').appendChild(hint);
  const aimButton=$('aimV36'),baseAim=aimButton.onclick;
- aimButton.onclick=function(){if(drv||PL.seat)return;baseAim.call(this);const on=!!aimV36;cross.style.display=on?'block':'none';hint.style.display=on?'block':'none';this.textContent=on?'LOWER':'AIM';};
+ const getAim=()=>!!(window.TLD_ACTIONS&&window.TLD_ACTIONS.aim&&window.TLD_ACTIONS.aim());
+ const setAim=v=>{if(window.TLD_ACTIONS&&window.TLD_ACTIONS.setAim)window.TLD_ACTIONS.setAim(v);};
+ aimButton.onclick=function(){if(drv||PL.seat)return;baseAim.call(this);const on=getAim();cross.style.display=on?'block':'none';hint.style.display=on?'block':'none';this.textContent=on?'LOWER':'AIM';};
  const baseShoot=$('shootV36').onclick;
- $('shootV36').onclick=function(){if(!aimV36){aimButton.onclick();}baseShoot.call(this);};
- const baseEnterV41=$('ent').onclick;
- $('ent').addEventListener('click',()=>{if(aimV36){aimV36=false;cross.style.display='none';hint.style.display='none';aimButton.textContent='AIM';updateWeaponHUD();}},true);
- function refreshAim(){const on=!!aimV36&&!drv&&!PL.seat;cross.style.display=on?'block':'none';hint.style.display=on?'block':'none';}
+ $('shootV36').onclick=function(){if(!getAim()){aimButton.onclick();}baseShoot.call(this);};
+ $('ent').addEventListener('click',()=>{if(getAim()){setAim(false);cross.style.display='none';hint.style.display='none';aimButton.textContent='AIM';updateWeaponHUD();}},true);
+ function refreshAim(){const on=getAim()&&!drv&&!PL.seat;cross.style.display=on?'block':'none';hint.style.display=on?'block':'none';}
  const oldStepV41=playStep;
  playStep=function(dt){oldStepV41(dt);refreshAim();};
- window.TLD_HUD_V41={aim:()=>!!aimV36,layout:'compact',camera:'smooth first-person aim zoom'};
+ window.TLD_HUD_V41={aim:getAim,layout:'compact',camera:'smooth first-person aim zoom'};
 })();
 
 
@@ -2846,7 +2887,7 @@ rim.intensity=.34;
  const oldShoot=$('shootV36').onclick;
  $('shootV36').onclick=function(){oldShoot.call(this);if(g.visible){g.position.z=-.52;g.rotation.x=-.18;setTimeout(()=>{g.position.z=-.58;g.rotation.x=-.08;},85);}};
  const baseStep=playStep;
- playStep=function(dt){baseStep(dt);g.visible=!!aimV36&&!drv&&!PL.seat;};
+ playStep=function(dt){baseStep(dt);g.visible=!!(window.TLD_ACTIONS&&window.TLD_ACTIONS.aim())&&!drv&&!PL.seat;};
  window.TLD_FIRST_PERSON_V41={weaponAttached:true};
 })();
 
