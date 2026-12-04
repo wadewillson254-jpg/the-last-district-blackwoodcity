@@ -1648,7 +1648,7 @@ function showChapterDebriefV14(){
     ['04 / TO BE CONTINUED','The first night is over. Blackwood City has noticed you. Your next move will decide who survives.']
   ];
   let index=0;
-  const finish=()=>{if(run!==debriefRunV14)return;if(debriefTimerV14)clearTimeout(debriefTimerV14);panel.remove();if(debriefV14===panel)debriefV14=null;storyToast('CHAPTER ONE COMPLETE — Your next chapter awaits.');};
+  const finish=()=>{if(run!==debriefRunV14)return;if(debriefTimerV14)clearTimeout(debriefTimerV14);panel.remove();if(debriefV14===panel)debriefV14=null;storyToast('CHAPTER ONE COMPLETE — Chapter Two is now active.');if(STORY.index===7)setMission(8);};
   const advance=()=>{if(run!==debriefRunV14)return;if(index>=beats.length){finish();return;}progress.textContent=beats[index][0];line.textContent=beats[index][1];index++;debriefTimerV14=setTimeout(advance,3900);};
   skip.addEventListener('click',finish);panel.addEventListener('click',e=>{if(e.target===panel)finish();});advance();
 }
@@ -1657,6 +1657,70 @@ setMission=function(i){
   setMissionStoryV14(i);
   if(i===7)showChapterDebriefV14();
   else if(i===0&&debriefV14){debriefRunV14++;if(debriefTimerV14)clearTimeout(debriefTimerV14);debriefV14.remove();debriefV14=null;}
+};
+// Version 15: Chapter Two — The Signal. A new playable mission chain.
+STORY.missions.push(
+  {name:'THE SIGNAL',text:'Find Maya at the central plaza. She says the evidence is incomplete.',goal:'Meet Maya at the central plaza.'},
+  {name:'DEAD DROP',text:'Maya has traced a second copy to the eastern service road. Reach the drop point.',goal:'Reach the service-road drop point.'},
+  {name:'THE DRIVE',text:'Recover the encrypted drive from the marked case. Stay alert.',goal:'Collect the encrypted drive.'},
+  {name:'NO WITNESSES',text:'A hostile crew has found the drop. Get out and return to the safehouse.',goal:'Return to the safehouse.'}
+);
+let mayaV15=null,driveCaseV15=null,chapterTwoStartedV15=false,chapterTwoAmbushV15=false;
+function startChapterTwoV15(){
+  if(chapterTwoStartedV15||!playing||!worldInit)return;
+  chapterTwoStartedV15=true;
+  const look=Object.assign(clone(DEFAULT),{skin:'#b87855',hair:2,hairColor:'#17151b',top:2,topColor:'#263d50',bottom:1,bottomColor:'#20252d'});
+  mayaV15=spawnCit(look,30,39,nearestNode(30,39),true);mayaV15.name='Maya';mayaV15.face=Math.PI;
+  const caseRoot=new THREE.Group();caseRoot.position.set(120,0,120);world.add(caseRoot);
+  const shell=mat('#202b35',.32,.65),accent=mat('#4dd5c2',.3,.5);
+  bx(caseRoot,1.05,.5,.72,shell,0,.38,0);bx(caseRoot,.72,.06,.76,accent,0,.68,0);
+  const glow=new THREE.PointLight(0x4dd5c2,1.35,5);glow.position.y=1.1;caseRoot.add(glow);
+  driveCaseV15=caseRoot;
+}
+function startChapterTwoAmbushV15(){
+  if(chapterTwoAmbushV15)return;chapterTwoAmbushV15=true;
+  [[111,111],[126,112],[112,130]].forEach((p,i)=>{
+    const look=citLook();look.top=3;look.topColor=['#191b22','#30242b','#202c32'][i];look.bottomColor='#171a20';look.hairColor='#111111';
+    const n=spawnCit(look,p[0],p[1],nearestNode(p[0],p[1]),false);
+    n.gang=true;n.hp=100;n.mode='gang';n.attackCooldown=1.4+i*.4;n.gangSeed=4+i;n.sp=1.25;
+  });
+  storyToast('HOSTILES AT THE DROP — GET OUT OF THERE!');
+}
+const storyUIChapterTwoBaseV15=storyUI;
+storyUI=function(){
+  storyUIChapterTwoBaseV15();
+  const bar=$('missionProgress').firstElementChild;
+  if(STORY.index<=7)bar.style.width=(STORY.index/7*50)+'%';
+  else bar.style.width=(50+(STORY.index-8)/3*50)+'%';
+};
+const setMissionChapterTwoBaseV15=setMission;
+setMission=function(i){
+  if(i<=7){setMissionChapterTwoBaseV15(i);return;}
+  STORY.index=Math.max(8,Math.min(11,i));storyUI();
+  const targets=[[30,39],[120,95],[120,120],[SAFE.x,SAFE.z]];
+  const t=targets[STORY.index-8];setStoryMarker(t[0],t[1],STORY.index===10?0x4dd5c2:0xe3a63b);
+  const lines=['Maya: “Daniel only gave you half the truth. The drive has the names they erased.”','Maya: “The service road is quiet. It will not stay that way.”','Maya: “Take the drive. If they get it back, everyone on that list disappears.”','Maya: “I will contact you when it is safe. Do not trust anyone.”'];
+  storyToast(lines[STORY.index-8]);
+  autoSaveV12();
+};
+const playStepChapterTwoBaseV15=playStep;
+playStep=function(dt){
+  playStepChapterTwoBaseV15(dt);
+  if(!playing||STORY.index<8)return;
+  if(!chapterTwoStartedV15)startChapterTwoV15();
+  const x=PL.x,z=PL.z;
+  if(STORY.index===8&&mayaV15&&Math.hypot(x-mayaV15.x,z-mayaV15.z)<4.5&&!drv&&!insideBuilding&&!insideSafehouse){
+    setMission(9);
+  }else if(STORY.index===9&&drv&&Math.hypot(x-120,z-95)<12){
+    exitCar();setMission(10);
+  }else if(STORY.index===10&&Math.hypot(x-120,z-120)<3.2&&!drv){
+    if(driveCaseV15)driveCaseV15.visible=false;
+    playerCash+=150;updateStatusHUD();storyToast('ENCRYPTED DRIVE RECOVERED · $150');
+    setMission(11);startChapterTwoAmbushV15();
+  }else if(STORY.index===11&&nearSafehouse&&!drv&&!insideSafehouse){
+    setMission(12);STORY.crime=0;STORY.dispatch=0;storyUI();
+    storyToast('CHAPTER TWO COMPLETE — Maya has vanished.');
+  }
 };
 // Public API for the game: same builder, same saved data, same rig.
 window.TLD={KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:()=>({PL,cars,cits,STORY})};
