@@ -455,11 +455,11 @@ input[type=text]{width:100%;background:#232a36;border:1px solid var(--line);colo
 /* Version 46: busy colourful city. Keep population bounded for mobile GPUs. */
 (function installV46(){
  // Strengthen the vivid daytime palette and add a warm city-light balance.
- S.background.set(0x55a5d5);S.fog.color.set(0x55a5d5);
+ S.background.set(0x8eb4c8);S.fog.color.set(0x8eb4c8);
  hemi.color.set(0xe5f5ff);hemi.groundColor.set(0x796044);
- hemi.intensity=MOBILE_GPU?1.08:1.22;
- key.color.set(0xffe5b8);key.intensity=MOBILE_GPU?1.14:1.28;
- rim.color.set(0x65c7ff);rim.intensity=MOBILE_GPU?.62:.78;
+ hemi.intensity=MOBILE_GPU?.96:1.08;
+ key.color.set(0xffe5b8);key.intensity=MOBILE_GPU?1.02:1.16;
+ rim.color.set(0x65c7ff);rim.intensity=MOBILE_GPU?.42:.56;
  // Add a small number of colourful fixed street-side groups around the plaza.
  const baseCitMgr46=citMgr;let groupsAdded46=false;
  citMgr=function(){
@@ -880,7 +880,7 @@ function benchObj(par,x,z,face){const g=new THREE.Group();g.position.set(x,0,z);
   const out=[];[-.4,.4].forEach(o=>{const p={type:'sit',x:x+Math.cos(face)*o,z:z-Math.sin(face)*o,face,occ:null};out.push(p);BENCH.push(p);});return out;}
 function binsObj(par,x,z,face){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=face;par.add(g);[['#1f6fd1',-.5],['#2e9e4a',0],['#d9a21b',.5]].forEach(c=>{bx(g,.42,.8,.42,mat(c[0],.6),c[1],.4,0);bx(g,.46,.06,.46,mat('#333',.5),c[1],.83,0);bx(g,.3,.04,.02,mat('#111'),c[1],.7,.22);});addCol(x,z,.9,.9);}
 function vendObj(par,x,z,face,i){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=face;par.add(g);bx(g,.9,1.8,.75,mat(['#d62828','#1f77d4','#f2b705'][i%3],.5),0,.9,0);const f=new THREE.Mesh(new THREE.PlaneGeometry(.7,1.2),vendMs[i%3]);f.position.set(0,1.05,.38);g.add(f);bx(g,.6,.16,.04,mat('#222'),0,.35,.38);addCol(x,z,.85,.85);}
-function treeObj(par,x,z,kind){const c=['#f2a9c0','#4e9a45','#e1b83a'][kind];cy(par,.13,2.2,mat('#6b4a2e',.9),x,1.1,z,6);[[0,3.3,0,1],[.7,2.9,.3,.75],[-.6,3.0,-.4,.8]].forEach(q=>{const o=new THREE.Mesh(SGc,mat(c,.9));o.scale.setScalar(q[3]);o.position.set(x+q[0],q[1],z+q[2]);par.add(o);});addCol(x,z,.55,.55);}
+function treeObj(par,x,z,kind){const c=['#477a3d','#568b45','#78934b'][kind];cy(par,.13,2.2,mat('#6b4a2e',.9),x,1.1,z,6);[[0,3.3,0,1],[.7,2.9,.3,.75],[-.6,3.0,-.4,.8]].forEach(q=>{const o=new THREE.Mesh(SGc,mat(c,.9));o.scale.setScalar(q[3]);o.position.set(x+q[0],q[1],z+q[2]);par.add(o);});addCol(x,z,.55,.55);}
 function lampObj(par,x,z){cy(par,.07,5.6,mat('#2d3b32',.5,.5),x,2.8,z,6);bx(par,.5,.12,.22,lampMat,x,5.65,z);addCol(x,z,.45,.45);}
 function bikeObj(par,x,z,face){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=face;par.add(g);[-.45,.45].forEach(o=>{const w=new THREE.Mesh(TORc,mat('#222',.8));w.rotation.y=Math.PI/2;w.position.set(0,.33,o);g.add(w);});bx(g,.04,.05,.95,mat('#3b6fe3',.5),0,.58,0);bx(g,.04,.35,.04,mat('#3b6fe3',.5),0,.45,.4);}
 function furnish(e){const a=nodes[e.a],b=nodes[e.b],dx=(b.x-a.x)/e.len,dz=(b.z-a.z)/e.len,alongZ=Math.abs(dz)>.5,road=alongZ?ROADS[a.i]:ROADS[a.j],s=alongZ?Math.sign(a.x-road):Math.sign(a.z-road),bd=alongZ?[s,0]:[0,s],rf=alongZ?(s>0?-Math.PI/2:Math.PI/2):(s>0?Math.PI:0);
@@ -1668,7 +1668,7 @@ function playStep(dt){
   // Vehicle chase camera pulls back and lifts with speed; reverse yaw is already
   // flipped above, so the same follow rig looks toward the road behind the car.
   const carSpeed=drv?Math.min(1,Math.abs(drv.v)/28):0;
-  const aimMode=!!(window.TLD_ACTIONS&&window.TLD_ACTIONS.aim()&&!drv&&!PL.seat),dist=drv?9.2+carSpeed*2.0:(aimMode?.12:6.0),hgt=drv?3.8+carSpeed*.45:(aimMode?1.62:3.55);
+  const aimMode=!!(window.TLD_ACTIONS&&window.TLD_ACTIONS.aim()&&!drv&&!PL.seat),dist=drv?7.4+carSpeed*1.5:(aimMode?.12:4.9),hgt=drv?2.9+carSpeed*.35:(aimMode?1.62:2.75);
   let dd=dist;
   while(dd>2&&hitsBox(PL.x-f.x*dd,PL.z-f.z*dd))dd-=.5;
   const camHeight=hgt*(dd/dist)+.6;
