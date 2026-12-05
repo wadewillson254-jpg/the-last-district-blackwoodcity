@@ -690,15 +690,15 @@ function setA(o){A=o;if(target==='npc')NPCD=o;else ADR=o;}
 const cv=document.getElementById('cv');
 const MOBILE_GPU=(navigator.hardwareConcurrency||4)<=4||/Android|iPhone|iPad/i.test(navigator.userAgent);
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:!MOBILE_GPU,powerPreference:'high-performance',stencil:false,depth:true});
-const RENDER_SCALE=1.25;
+const RENDER_SCALE=1.12;
 R.setPixelRatio(Math.min(devicePixelRatio||1,RENDER_SCALE));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.18;R.physicallyCorrectLights=true;R.setClearColor(0x87b9d8);R.outputColorSpace=THREE.SRGBColorSpace||undefined;
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=0.98;R.physicallyCorrectLights=true;R.setClearColor(0x87b9d8);R.outputColorSpace=THREE.SRGBColorSpace||undefined;
 const S=new THREE.Scene();S.background=new THREE.Color(0x87b9d8);S.fog=new THREE.Fog(0x9bbdd0,55,190);
 const C=new THREE.PerspectiveCamera(48,1,.1,700);
-const hemi=new THREE.HemisphereLight(0xd9efff,0x65523c,1.18);S.add(hemi);
-const key=new THREE.DirectionalLight(0xfff1d5,1.42);key.position.set(2.5,4,3);key.castShadow=true;key.shadow.mapSize.set(1024,1024);
+const hemi=new THREE.HemisphereLight(0xd9efff,0x65523c,.88);S.add(hemi);
+const key=new THREE.DirectionalLight(0xfff1d5,1.02);key.position.set(2.5,4,3);key.castShadow=true;key.shadow.mapSize.set(512,512);
 Object.assign(key.shadow.camera,{left:-2,right:2,top:2.5,bottom:-1,near:.5,far:12});key.shadow.bias=-.0004;S.add(key);
-const rim=new THREE.DirectionalLight(0x9bc9ef,.24);rim.position.set(-3,2.5,-3);S.add(rim);
+const rim=new THREE.DirectionalLight(0x9bc9ef,.12);rim.position.set(-3,2.5,-3);S.add(rim);
 const floor=new THREE.Mesh(new THREE.CircleGeometry(2.2,48),new THREE.MeshStandardMaterial({color:0x1d232d,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;S.add(floor);
 const ring=new THREE.Mesh(new THREE.RingGeometry(.62,.66,48),new THREE.MeshBasicMaterial({color:0xe3a63b}));ring.rotation.x=-Math.PI/2;ring.position.y=.002;S.add(ring);
 
@@ -3185,6 +3185,35 @@ window.TLD=Object.assign(window.TLD||{}, {KEY,DEFAULT,loadAppearance,saveAppeara
  #play #ent{right:8px!important;bottom:110px!important}
 }
 </style>
+
+
+<style id="TLD_V55_CAR_HUD">
+/* Driving mode: three pedals grouped bottom-right; steering stays bottom-left. */
+#play.tld-driving #walkActions,
+#play.tld-driving #actionDockV36{display:none!important}
+#play.tld-driving #driveControls{display:block!important;position:absolute!important;left:10px!important;right:10px!important;top:auto!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;width:auto!important;height:62px!important;z-index:25!important;pointer-events:none!important}
+#play.tld-driving #steerPad{position:absolute!important;left:0!important;bottom:0!important;display:grid!important;grid-template-columns:repeat(2,54px)!important;gap:7px!important;pointer-events:auto!important}
+#play.tld-driving #pedalPad{position:absolute!important;right:0!important;bottom:0!important;display:flex!important;flex-direction:row!important;gap:7px!important;pointer-events:auto!important}
+#play.tld-driving #steerPad .drive,
+#play.tld-driving #pedalPad .drive{width:54px!important;min-width:54px!important;height:54px!important;min-height:54px!important;padding:3px!important;border-radius:14px!important;font-size:11px!important;font-weight:900!important;box-shadow:0 4px 12px #0005!important}
+#play.tld-driving #steerPad .drive{font-size:23px!important}
+#play.tld-driving #accelerate{background:#168d57!important}
+#play.tld-driving #brake{background:#bd3e3e!important}
+#play.tld-driving #reverse{background:#b47722!important}
+#play.tld-driving #navigation{width:108px!important;right:10px!important;top:10px!important;padding:5px!important}
+#play.tld-driving #mm{width:84px!important;height:84px!important}
+#play.tld-driving #navHint,#play.tld-driving #navLegend{display:none!important}
+#play.tld-driving #ent{top:145px!important;right:10px!important;left:auto!important;bottom:auto!important;transform:none!important;padding:9px 12px!important;z-index:26!important}
+@media(max-width:700px) and (orientation:portrait){
+ #play.tld-driving #driveControls{bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}
+ #play.tld-driving #steerPad .drive,#play.tld-driving #pedalPad .drive{width:48px!important;min-width:48px!important;height:48px!important;min-height:48px!important}
+ #play.tld-driving #navigation{width:94px!important}
+ #play.tld-driving #mm{width:72px!important;height:72px!important}
+}
+</style>
+<script id="TLD_V55_CAR_MODE">
+(()=>{const p=document.getElementById('play'),e=document.getElementById('ent');if(!p||!e)return;const sync=()=>p.classList.toggle('tld-driving',/^Exit car$/i.test((e.textContent||'').trim()));new MutationObserver(sync).observe(e,{subtree:true,childList:true,characterData:true});sync();})();
+</script>
 
 </body>
 </html>
