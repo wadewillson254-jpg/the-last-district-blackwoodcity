@@ -2824,17 +2824,33 @@ rim.intensity=.34;
     if(!char||!char.userData)return;
     if(gunOwner!==char){if(gunV36.parent)gunV36.parent.remove(gunV36);char.add(gunV36);gunOwner=char;}
     const w=def();gunV36.scale.set(w.kind===2?1.55:w.kind===1?1.25:w.kind===3?1.45:1,1,1);
-    gunV36.position.set(.27,1.08,.37);gunV36.rotation.set(aimV36?-.04:0,0,w.kind===2?-.06:0);
+    gunV36.position.set(aimV36?.27:.27,aimV36?1.12:1.08,aimV36?.43:.37);gunV36.rotation.set(aimV36?-.075:0,0,w.kind===2?-.06:0);
     gunV36.visible=!!ownedV36[activeV36];
     if(drv||PL.seat||!char.visible)gunV36.visible=false;
   }
+  let shotKickV54=0,shotFlashV54=0;
   function setArmPose(){
     if(!char||!char.userData.rig||!gunV36.visible)return;
-    const r=char.userData.rig;
-    r.arm[0].rotation.x=-.82;r.arm[1].rotation.x=-.72;
-    r.arm[0].rotation.z=.22;r.arm[1].rotation.z=-.18;
-    r.elbow[0].rotation.x=-.9;r.elbow[1].rotation.x=-.72;
-    if(aimV36){r.torso.rotation.x=-.035;r.head.rotation.x=-.025;}
+    const r=char.userData.rig,k=shotKickV54,rifle=activeV36!=='pistol';
+    // GTA-style weapon stance: pistol arm extends toward the sightline;
+    // the support arm joins the weapon for long guns.
+    r.arm[1].rotation.x=(aimV36?-1.48:-1.02)+k*.9;
+    r.arm[1].rotation.y=aimV36?-.04:0;
+    r.arm[1].rotation.z=-.10;
+    r.elbow[1].rotation.x=(aimV36?-.16:-.42)+k*.45;
+    if(rifle){
+      r.arm[0].rotation.x=(aimV36?-1.28:-.86)+k*.48;
+      r.arm[0].rotation.y=aimV36?-.08:0;
+      r.arm[0].rotation.z=.34;
+      r.elbow[0].rotation.x=aimV36?-.52:-.78;
+    }else{
+      r.arm[0].rotation.x=aimV36?-.24:-.12;
+      r.arm[0].rotation.z=aimV36?.12:.04;
+      r.elbow[0].rotation.x=aimV36?-.18:-.12;
+    }
+    r.torso.rotation.x=aimV36?-.075+k*.16:0;
+    r.torso.rotation.y=aimV36?-.035:0;
+    r.head.rotation.x=aimV36?-.035:0;
   }
   const oldAnimV36=animateCharacter;
   animateCharacter=function(ch,mode,t,speed){
@@ -2845,7 +2861,7 @@ rim.intensity=.34;
   function shoot(){
     const w=def();if(!ownedV36[activeV36]||drv||PL.seat||insideBuilding||insideSafehouse){storyToast('WEAPON UNAVAILABLE');return;}
     if(fireV36>0)return;if((ammoV36[activeV36]||0)<=0){storyToast('OUT OF AMMO · VISIT THE ARMORY');return;}
-    fireV36=w.rate;ammoV36[activeV36]--;saveInv();updateWeaponHUD();
+    fireV36=w.rate;shotKickV54=1;shotFlashV54=.075;ammoV36[activeV36]--;saveInv();updateWeaponHUD();
     const facing=aimV36?view.yaw:PL.face,range=activeV36==='shotgun'?17:activeV36==='rifle'?42:activeV36==='smg'?28:24;
     let target=null,best=range;
     for(const n of cits){if(!n.g.visible||n.mode==='down'||n.mode==='inside')continue;const dx=n.x-PL.x,dz=n.z-PL.z,d=Math.hypot(dx,dz);if(d>.5&&d<best){const a=Math.atan2(dx,dz),delta=Math.abs(wrapA(a-facing));if(delta<(aimV36?.105:.13)){best=d;target=n;}}}
@@ -2865,7 +2881,7 @@ rim.intensity=.34;
       else storyToast('HIT · '+target.hp+'/'+max+' HP');
       raiseWanted('Gunfire reported',2);
     }else storyToast('SHOT FIRED');
-    if(char&&char.userData.rig){char.userData.rig.arm[1].rotation.x-=.2;char.userData.rig.torso.rotation.x-=.035;}
+    if(char&&char.userData.rig){char.userData.rig.arm[1].rotation.x+=.18;char.userData.rig.torso.rotation.x+=.045;}
   }
   $('aimV36').onclick=()=>{aimV36=!aimV36;updateWeaponHUD();};
   $('shootV36').onclick=shoot;
@@ -2887,7 +2903,7 @@ rim.intensity=.34;
     if(baseEnter)baseEnter();
   };
   const oldPlayV36=playStep;
-  playStep=function(dt){oldPlayV36(dt);fireV36=Math.max(0,fireV36-dt);if(PL.hijackAnim>0){PL.hijackAnim=Math.max(0,PL.hijackAnim-dt);if(char&&char.userData.rig){const r=char.userData.rig;r.arm[0].rotation.x=-.65;r.arm[1].rotation.x=-1.25;r.torso.rotation.y=.18;}}if(!drv&&!PL.seat&&char&&char.visible){attachGun();}else if(gunV36)gunV36.visible=false;};
+  playStep=function(dt){oldPlayV36(dt);fireV36=Math.max(0,fireV36-dt);shotKickV54=Math.max(0,shotKickV54-dt*7.5);shotFlashV54=Math.max(0,shotFlashV54-dt);if(PL.hijackAnim>0){PL.hijackAnim=Math.max(0,PL.hijackAnim-dt);if(char&&char.userData.rig){const r=char.userData.rig;r.arm[0].rotation.x=-.65;r.arm[1].rotation.x=-1.25;r.torso.rotation.y=.18;}}if(!drv&&!PL.seat&&char&&char.visible){attachGun();}else if(gunV36)gunV36.visible=false;};
   updateWeaponHUD();renderArmory();saveInv();
   window.TLD_ACTIONS={weapons:defs,inventory:()=>({owned:clone(ownedV36),ammo:clone(ammoV36),active:activeV36}),shoot,aim:()=>aimV36,setAim:v=>{aimV36=!!v;updateWeaponHUD();},openArmory:()=>{renderArmory();panel.style.display='flex';}};
 })();
