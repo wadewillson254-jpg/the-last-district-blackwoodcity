@@ -3125,5 +3125,50 @@ window.TLD=Object.assign(window.TLD||{}, {KEY,DEFAULT,loadAppearance,saveAppeara
 </script>
 
 
+
+<style id="TLD_V53_HUD_LAYOUT">
+/* V53: distinct HUD zones; controls never share the same screen space. */
+#play #navigation{top:12px!important;right:12px!important;left:auto!important;z-index:8!important;width:142px!important;padding:6px!important}
+#play #mm{width:118px!important;height:118px!important}
+#play #statusHUD{top:12px!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translateX(-50%)!important;z-index:9!important;gap:6px!important}
+#play #missionPanel{left:12px!important;right:auto!important;top:auto!important;bottom:12px!important;width:min(300px,32vw)!important;max-height:105px!important;overflow:hidden!important;z-index:7!important;padding:8px 10px!important}
+#play #missionText{font-size:10px!important;line-height:1.3!important}
+#play #openMapV32{left:12px!important;right:auto!important;top:auto!important;bottom:132px!important;z-index:10!important}
+#play #actionDockV36{left:auto!important;right:12px!important;top:auto!important;bottom:12px!important;display:flex!important;flex-direction:row!important;gap:6px!important;z-index:16!important}
+#play #actionDockV36 button{width:46px!important;min-width:46px!important;height:46px!important;min-height:46px!important;padding:3px!important;border-radius:12px!important}
+#play #walkActions{left:auto!important;right:166px!important;top:auto!important;bottom:12px!important;display:flex!important;flex-direction:row!important;align-items:center!important;gap:6px!important;z-index:15!important}
+#play #walkActions button,#play #walkActions .action{width:46px!important;min-width:46px!important;height:46px!important;min-height:46px!important;padding:3px!important;font-size:0!important;border-radius:12px!important}
+#play #walkActions button:before{font-size:20px!important}
+#play #walkActions button:after{font-size:8px!important}
+#play #walkActions #runb:after{content:"RUN"!important}
+#play #walkActions #jumpb:after{content:"JUMP"!important}
+#play #walkActions #punchb:after{content:"HIT"!important}
+#play #actionDockV36 button{font-size:0!important}
+#play #actionDockV36 button:before{font-size:20px!important}
+#play #actionDockV36 button:after{font-size:8px!important}
+#play #driveControls{left:12px!important;right:auto!important;top:auto!important;bottom:12px!important;z-index:15!important}
+#play #ent{right:12px!important;left:auto!important;bottom:76px!important;z-index:15!important}
+#play #tldVoicePanel{left:12px!important;right:auto!important;bottom:12px!important;z-index:11!important}
+@media (orientation:landscape){
+ #play #missionPanel{width:min(300px,30vw)!important}
+ #play #navigation{width:142px!important}
+ #play #mm{width:118px!important;height:118px!important}
+}
+@media (max-width:700px) and (orientation:portrait){
+ #play #navigation{width:104px!important;top:8px!important;right:8px!important}
+ #play #mm{width:82px!important;height:82px!important}
+ #play #statusHUD{top:8px!important;gap:4px!important}
+ #play #statusHUD .stat{padding:4px 6px!important;min-width:55px!important}
+ #play #missionPanel{left:8px!important;bottom:66px!important;width:min(52vw,230px)!important;max-height:92px!important}
+ #play #openMapV32{left:8px!important;bottom:10px!important}
+ #play #walkActions{right:8px!important;bottom:66px!important;gap:4px!important}
+ #play #walkActions button,#play #walkActions .action{width:40px!important;min-width:40px!important;height:42px!important;min-height:42px!important}
+ #play #actionDockV36{right:8px!important;bottom:10px!important;gap:4px!important}
+ #play #actionDockV36 button{width:40px!important;min-width:40px!important;height:42px!important;min-height:42px!important}
+ #play #driveControls{left:8px!important;bottom:10px!important}
+ #play #ent{right:8px!important;bottom:110px!important}
+}
+</style>
+
 </body>
 </html>
