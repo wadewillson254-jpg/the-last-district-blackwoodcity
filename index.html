@@ -690,15 +690,15 @@ function setA(o){A=o;if(target==='npc')NPCD=o;else ADR=o;}
 const cv=document.getElementById('cv');
 const MOBILE_GPU=(navigator.hardwareConcurrency||4)<=4||/Android|iPhone|iPad/i.test(navigator.userAgent);
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:!MOBILE_GPU,powerPreference:'high-performance',stencil:false,depth:true});
-const RENDER_SCALE=MOBILE_GPU?0.68:1.15;
-R.setPixelRatio(Math.min(devicePixelRatio||1,RENDER_SCALE));R.shadowMap.enabled=!MOBILE_GPU;R.shadowMap.type=THREE.PCFSoftShadowMap;
-R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=MOBILE_GPU?THREE.NoToneMapping:THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.12;R.physicallyCorrectLights=!MOBILE_GPU;R.setClearColor(0x080b12);R.outputColorSpace=THREE.SRGBColorSpace||undefined;
-const S=new THREE.Scene();S.background=new THREE.Color(0x263e59);S.fog=new THREE.Fog(0x263e59,22,88);
+const RENDER_SCALE=1.25;
+R.setPixelRatio(Math.min(devicePixelRatio||1,RENDER_SCALE));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.18;R.physicallyCorrectLights=true;R.setClearColor(0x87b9d8);R.outputColorSpace=THREE.SRGBColorSpace||undefined;
+const S=new THREE.Scene();S.background=new THREE.Color(0x87b9d8);S.fog=new THREE.Fog(0x9bbdd0,55,190);
 const C=new THREE.PerspectiveCamera(48,1,.1,700);
-const hemi=new THREE.HemisphereLight(0xc8e7ff,0x49301e,.92);S.add(hemi);
-const key=new THREE.DirectionalLight(0xfff3d5,1.02);key.position.set(2.5,4,3);key.castShadow=false;key.shadow.mapSize.set(512,512);
+const hemi=new THREE.HemisphereLight(0xd9efff,0x65523c,1.18);S.add(hemi);
+const key=new THREE.DirectionalLight(0xfff1d5,1.42);key.position.set(2.5,4,3);key.castShadow=true;key.shadow.mapSize.set(1024,1024);
 Object.assign(key.shadow.camera,{left:-2,right:2,top:2.5,bottom:-1,near:.5,far:12});key.shadow.bias=-.0004;S.add(key);
-const rim=new THREE.DirectionalLight(0x579cff,.48);rim.position.set(-3,2.5,-3);S.add(rim);
+const rim=new THREE.DirectionalLight(0x9bc9ef,.24);rim.position.set(-3,2.5,-3);S.add(rim);
 const floor=new THREE.Mesh(new THREE.CircleGeometry(2.2,48),new THREE.MeshStandardMaterial({color:0x1d232d,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;S.add(floor);
 const ring=new THREE.Mesh(new THREE.RingGeometry(.62,.66,48),new THREE.MeshBasicMaterial({color:0xe3a63b}));ring.rotation.x=-Math.PI/2;ring.position.y=.002;S.add(ring);
 
@@ -1668,7 +1668,7 @@ function playStep(dt){
   // Vehicle chase camera pulls back and lifts with speed; reverse yaw is already
   // flipped above, so the same follow rig looks toward the road behind the car.
   const carSpeed=drv?Math.min(1,Math.abs(drv.v)/28):0;
-  const aimMode=!!(window.TLD_ACTIONS&&window.TLD_ACTIONS.aim()&&!drv&&!PL.seat),dist=drv?7.4+carSpeed*1.5:(aimMode?.12:4.9),hgt=drv?2.9+carSpeed*.35:(aimMode?1.62:2.75);
+  const aimMode=!!(window.TLD_ACTIONS&&window.TLD_ACTIONS.aim()&&!drv&&!PL.seat),dist=drv?8.9+carSpeed*1.8:(aimMode?.12:5.8),hgt=drv?4.05+carSpeed*.45:(aimMode?1.62:3.05);
   let dd=dist;
   while(dd>2&&hitsBox(PL.x-f.x*dd,PL.z-f.z*dd))dd-=.5;
   const camHeight=hgt*(dd/dist)+.6;
@@ -1676,7 +1676,7 @@ function playStep(dt){
   else camPos.set(PL.x-f.x*dd,camHeight,PL.z-f.z*dd);
   C.position.lerp(camPos,1-Math.exp(-(aimMode?8:drv?6.5:8)*dt));
   const lookYaw=aimMode?view.yaw:PL.yaw,lookPitch=aimMode?view.pitch:0;
-  const lookAhead=aimMode?18:drv?2.5+carSpeed*4.0:2.5;
+  const lookAhead=aimMode?18:drv?3.4+carSpeed*4.8:3.0;
   C.lookAt(PL.x+Math.sin(lookYaw)*lookAhead,aimMode?1.62+Math.sin(lookPitch)*8:drv?1.25:1.15,PL.z+Math.cos(lookYaw)*lookAhead);
   const targetFov=aimMode?43:48;if(Math.abs(C.fov-targetFov)>.1){C.fov+=(targetFov-C.fov)*(1-Math.exp(-7*dt));C.updateProjectionMatrix();}
   if(char&&aimMode)char.visible=false;else if(char&&!drv&&!PL.seat)char.visible=true;
@@ -3080,6 +3080,43 @@ rim.intensity=.34;
  // Smooth, varied pedestrian pace; some stroll, others move briskly.
  for(const n of cits){if(!n.fixed)n.sp=Math.random()<.3?1.05+Math.random()*.25:1.7+Math.random()*.65;if(n.hp==null){n.hp=50;n.maxHp=50;}}
  window.TLD_V42={aim:()=>window.TLD_ACTIONS.aim(),population:()=>({cars:cars.filter(c=>c.ai).length,pedestrians:cits.length}),setHealth:(n,h)=>{if(n){n.hp=h;n.maxHp=h;}}};
+})();
+
+/* Version 52: GTA-inspired chase camera, sunny lighting and punchier weapon feedback. */
+(function installV52CombatFeedback(){
+  const oldShoot=window.TLD_ACTIONS&&window.TLD_ACTIONS.shoot;
+  if(!oldShoot)return;
+  let flashTimer=0;
+  function muzzleFlash(){
+    const fp=window.TLD_FP_HANDS_V42;
+    const aim=!!(window.TLD_ACTIONS&&window.TLD_ACTIONS.aim()&&!drv&&!PL.seat);
+    if(aim&&fp){
+      fp.userData.recoil=.22;
+      fp.rotation.x=-.055;fp.rotation.z=(Math.random()-.5)*.025;
+      const flash=new THREE.Group();
+      const core=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),new THREE.MeshBasicMaterial({color:0xfff2c2}));
+      const glow=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),new THREE.MeshBasicMaterial({color:0xffa52e,transparent:true,opacity:.72}));
+      core.position.z=-.98;glow.position.z=-.98;flash.add(core,glow);
+      const light=new THREE.PointLight(0xffa43a,2.2,4);light.position.z=-.95;flash.add(light);
+      C.add(flash);setTimeout(()=>{C.remove(flash);flash.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});},75);
+    }else if(!drv&&!PL.seat){
+      const fx=new THREE.Group();
+      const core=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),new THREE.MeshBasicMaterial({color:0xfff0bd}));
+      const glow=new THREE.Mesh(new THREE.SphereGeometry(.15,8,6),new THREE.MeshBasicMaterial({color:0xff9d24,transparent:true,opacity:.72}));
+      fx.add(core,glow);const yaw=PL.face;fx.position.set(PL.x+Math.sin(yaw)*.8,1.48,PL.z+Math.cos(yaw)*.8);world.add(fx);
+      setTimeout(()=>{world.remove(fx);fx.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});},75);
+      if(char&&char.userData.rig){const rig=char.userData.rig;rig.torso.rotation.x=-.11;rig.arm[0].rotation.x=-.98;rig.arm[1].rotation.x=-.92;}
+    }
+  }
+  window.TLD_ACTIONS.shoot=function(){
+    const before=window.TLD_ACTIONS.inventory().ammo[window.TLD_ACTIONS.inventory().active]||0;
+    oldShoot();
+    const inv=window.TLD_ACTIONS.inventory(),after=inv.ammo[inv.active]||0;
+    if(after<before)muzzleFlash();
+  };
+  const fireButton=document.getElementById('shootV36');
+  if(fireButton)fireButton.onclick=window.TLD_ACTIONS.shoot;
+  window.TLD_V52={gtaCamera:true,daylightLighting:true,weaponMuzzleFlash:true,weaponRecoil:true};
 })();
 
 window.TLD=Object.assign(window.TLD||{}, {KEY,DEFAULT,loadAppearance,saveAppearance,buildCharacter,animateCharacter,buildCar,debug:window.TLD&&typeof window.TLD.debug==='function'?window.TLD.debug:()=>({PL,cars,cits,STORY})});
