@@ -1045,9 +1045,9 @@ function buildRoads(){
   const gm=new THREE.MeshStandardMaterial({map:gt_,color:0xc0c2b4,roughness:1,metalness:0,envMapIntensity:.05});const gnd=new THREE.Mesh(new THREE.PlaneGeometry(460,460),gm);gnd.rotation.x=-Math.PI/2;gnd.receiveShadow=true;world.add(gnd);
   const asphalt=cvs(256,256,(x,W,H)=>{x.fillStyle='#343b45';x.fillRect(0,0,W,H);let seed=19;for(let i=0;i<5200;i++){seed=(seed*1664525+1013904223)>>>0;const px=seed%W;seed=(seed*1664525+1013904223)>>>0;const py=seed%H;const v=70+(seed%80);x.fillStyle=`rgba(${v},${v+4},${v+9},${.05+(seed%10)/100})`;x.fillRect(px,py,1+(seed%3),1+(seed%2));}x.strokeStyle='rgba(9,14,20,.32)';x.lineWidth=2;x.beginPath();x.moveTo(24,30);x.lineTo(38,62);x.lineTo(31,91);x.moveTo(190,150);x.lineTo(174,173);x.lineTo(181,207);x.stroke();});asphalt.wrapS=asphalt.wrapT=THREE.RepeatWrapping;asphalt.repeat.set(3,22);asphalt.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());
   const road=new THREE.MeshStandardMaterial({map:asphalt,color:0x555b62,roughness:.92,metalness:0,envMapIntensity:.08}),edge=poly('#555b56',3),patch=new THREE.MeshStandardMaterial({map:asphalt,color:0x4a5057,roughness:.95,metalness:0,envMapIntensity:.05}),dash=cvs(16,64,(x,W,H)=>{x.fillStyle='rgba(0,0,0,0)';x.clearRect(0,0,W,H);x.fillStyle='#f6f2d8';x.fillRect(5,10,6,26);});dash.wrapS=dash.wrapT=THREE.RepeatWrapping;dash.repeat.set(1,55);
-  const dm=new THREE.MeshBasicMaterial({map:dash,transparent:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),zb=cvs(128,32,(x,W,H)=>{x.fillStyle='#1d2026';x.fillRect(0,0,W,H);x.fillStyle='#bfc0b5';for(let k=0;k<8;k++)x.fillRect(k*16+3,0,10,H);}),zm=new THREE.MeshBasicMaterial({map:zb,polygonOffset:true,polygonOffsetFactor:-7,polygonOffsetUnits:-7});
+  const dm=new THREE.MeshBasicMaterial({map:dash,transparent:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),centerYellow=new THREE.MeshBasicMaterial({color:0xe6bd39}),edgeWhite=new THREE.MeshBasicMaterial({color:0xd9d8ca}),zb=cvs(128,32,(x,W,H)=>{x.fillStyle='#1d2026';x.fillRect(0,0,W,H);x.fillStyle='#bfc0b5';for(let k=0;k<8;k++)x.fillRect(k*16+3,0,10,H);}),zm=new THREE.MeshBasicMaterial({map:zb,polygonOffset:true,polygonOffsetFactor:-7,polygonOffsetUnits:-7});
   ROADS.forEach(r=>{flat(road,r,0,12,440,.02);flat(road,0,r,440,12,.02);flat(edge,r-5.7,0,.14,440,.03);flat(edge,r+5.7,0,.14,440,.03);flat(edge,0,r-5.7,440,.14,.03);flat(edge,0,r+5.7,440,.14,.03);
-    flat(dm,r,0,.3,440,.04);const d2=flat(dm,0,r,.3,440,.04);d2.rotation.z=Math.PI/2;});
+    flat(centerYellow,r-.17,0,.11,440,.045);flat(centerYellow,r+.17,0,.11,440,.045);flat(edgeWhite,r-5.12,0,.09,440,.045);flat(edgeWhite,r+5.12,0,.09,440,.045);flat(centerYellow,0,r-.17,440,.11,.045);flat(centerYellow,0,r+.17,440,.11,.045);flat(edgeWhite,0,r-5.12,440,.09,.045);flat(edgeWhite,0,r+5.12,440,.09,.045);});
   for(let i=0;i<NR;i++)for(let j=0;j<NR;j++){const cx=ROADS[i],cz=ROADS[j];flat(patch,cx,cz,12.2,12.2,.05);
     [[0,9,0],[0,-9,0],[9,0,1],[-9,0,1]].forEach(q=>{const o=flat(zm,cx+q[0],cz+q[1],12,2.6,.06);if(q[2])o.rotation.z=Math.PI/2;});
     const g=chunk(cx,cz),gp=(i+j)%2;
@@ -1285,7 +1285,7 @@ function spawnTraffic(dmin,dmax){
     const c=spawnCar(sp,x,z,HDG[idx],false,null,true);Object.assign(c,{idx,ni,nj,turn:null,dec:false,vmax:m<6?15:m===8?9.5:9+Math.random()*3,v:5});return;}
 }
 function trafficMgr(){for(let i=cars.length-1;i>=0;i--){const c=cars[i];if(c.ai&&(c.dead||(Math.hypot(c.x-PL.x,c.z-PL.z)>180&&!c.chase)))killCar(i);}
-  let n=cars.filter(c=>c.ai).length,t=0;while(n<10&&t++<14){spawnTraffic(18,78);n=cars.filter(c=>c.ai).length;}
+  let n=cars.filter(c=>c.ai).length,t=0;while(n<18&&t++<24){spawnTraffic(18,100);n=cars.filter(c=>c.ai).length;}
   if(drv&&Math.abs(drv.v)>24)for(const c of cars)if(c.ai&&c.kind==='police'&&!c.chase&&Math.hypot(c.x-drv.x,c.z-drv.z)<50){c.chase=true;c.vmax=22;c._pursuitGap=999;toast('Police: pull over!');}
   for(const c of cars)if(c.chase){
     const gap=Math.hypot(c.x-PL.x,c.z-PL.z);
@@ -1377,7 +1377,7 @@ function resolveCits(){for(let i=0;i<cits.length;i++){const a=cits[i];if(!a.g.vi
     else if(d2<2.5&&a.mode==='walk'&&b.mode==='walk'&&a.need==='none'&&b.need==='none'&&Math.random()<.004){a.mode=b.mode='talk';a.t=b.t=7+Math.random()*9;a.pt=b;b.pt=a;}}
   if(!PL.seat&&!drv){const dx=a.x-PL.x,dz=a.z-PL.z,d2=dx*dx+dz*dz;if(d2<.5184&&d2>1e-6&&a.mode!=='sit'&&!a.fixed){const d=Math.sqrt(d2),o=.72-d;a.x+=dx/d*o;a.z+=dz/d*o;}}}}
 function citMgr(){for(let i=cits.length-1;i>=0;i--){const n=cits[i];if(!n.fixed&&Math.hypot(n.x-PL.x,n.z-PL.z)>150&&(n.mode==='walk'||n.mode==='wait'))killCit(i);}
-  let cnt=cits.filter(c=>!c.fixed).length,t=0;while(cnt<22&&t++<80){const i=Math.floor(Math.random()*NR),j=Math.floor(Math.random()*NR),s=Math.floor(Math.random()*8),N=nodes[nid(i,j,s)],d=Math.hypot(N.x-PL.x,N.z-PL.z);if(d<12||d>72)continue;spawnCit(citLook(),N.x,N.z,nid(i,j,s));cnt++;}}
+  let cnt=cits.filter(c=>!c.fixed).length,t=0;while(cnt<36&&t++<120){const i=Math.floor(Math.random()*NR),j=Math.floor(Math.random()*NR),s=Math.floor(Math.random()*8),N=nodes[nid(i,j,s)],d=Math.hypot(N.x-PL.x,N.z-PL.z);if(d<12||d>90)continue;spawnCit(citLook(),N.x,N.z,nid(i,j,s));cnt++;}}
 buildCity();
 
 // Version 33: small persistent groups make the plaza and park feel inhabited.
