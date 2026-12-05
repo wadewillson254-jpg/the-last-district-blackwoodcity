@@ -690,8 +690,8 @@ function setA(o){A=o;if(target==='npc')NPCD=o;else ADR=o;}
 const cv=document.getElementById('cv');
 const MOBILE_GPU=(navigator.hardwareConcurrency||4)<=4||/Android|iPhone|iPad/i.test(navigator.userAgent);
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:!MOBILE_GPU,powerPreference:'high-performance',stencil:false,depth:true});
-const RENDER_SCALE=1.12;
-R.setPixelRatio(Math.min(devicePixelRatio||1,RENDER_SCALE));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const RENDER_SCALE=0.82;
+R.setPixelRatio(Math.min(devicePixelRatio||1,RENDER_SCALE));R.shadowMap.enabled=false;R.shadowMap.type=THREE.BasicShadowMap;
 R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=0.98;R.physicallyCorrectLights=true;R.setClearColor(0x87b9d8);R.outputColorSpace=THREE.SRGBColorSpace||undefined;
 const S=new THREE.Scene();S.background=new THREE.Color(0x87b9d8);S.fog=new THREE.Fog(0x9bbdd0,55,190);
 const C=new THREE.PerspectiveCamera(48,1,.1,700);
@@ -830,7 +830,7 @@ const bas=c=>new THREE.MeshBasicMaterial({color:c});
 function cvs(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');fn(x,w,h);return new THREE.CanvasTexture(c);}
 const chunks=new Map();
 function chunk(x,z){const i=Math.floor((x+30)/60),j=Math.floor((z+30)/60),k=i+','+j;let c=chunks.get(k);if(!c){c={g:new THREE.Group(),x:i*60,z:j*60};world.add(c.g);chunks.set(k,c);}return c.g;}
-function updChunks(){for(const c of chunks.values())c.g.visible=Math.hypot(c.x-PL.x,c.z-PL.z)<(tod==='night'?115:145);}
+function updChunks(){for(const c of chunks.values())c.g.visible=Math.hypot(c.x-PL.x,c.z-PL.z)<(tod==='night'?95:115);}
 function flat(m,x,z,w,d,y,ry,par){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);o.rotation.x=-Math.PI/2;if(ry)o.rotation.z=ry;o.position.set(x,y,z);o.receiveShadow=true;(par||world).add(o);return o;}
 const poly=(c,u)=>{const m=new THREE.MeshStandardMaterial({color:c,roughness:.9,polygonOffset:true,polygonOffsetFactor:-u,polygonOffsetUnits:-u});return m;};
 
@@ -1285,7 +1285,7 @@ function spawnTraffic(dmin,dmax){
     const c=spawnCar(sp,x,z,HDG[idx],false,null,true);Object.assign(c,{idx,ni,nj,turn:null,dec:false,vmax:m<6?15:m===8?9.5:9+Math.random()*3,v:5});return;}
 }
 function trafficMgr(){for(let i=cars.length-1;i>=0;i--){const c=cars[i];if(c.ai&&(c.dead||(Math.hypot(c.x-PL.x,c.z-PL.z)>180&&!c.chase)))killCar(i);}
-  let n=cars.filter(c=>c.ai).length,t=0;while(n<18&&t++<24){spawnTraffic(18,100);n=cars.filter(c=>c.ai).length;}
+  let n=cars.filter(c=>c.ai).length,t=0;while(n<12&&t++<18){spawnTraffic(18,88);n=cars.filter(c=>c.ai).length;}
   if(drv&&Math.abs(drv.v)>24)for(const c of cars)if(c.ai&&c.kind==='police'&&!c.chase&&Math.hypot(c.x-drv.x,c.z-drv.z)<50){c.chase=true;c.vmax=22;c._pursuitGap=999;toast('Police: pull over!');}
   for(const c of cars)if(c.chase){
     const gap=Math.hypot(c.x-PL.x,c.z-PL.z);
@@ -1377,7 +1377,7 @@ function resolveCits(){for(let i=0;i<cits.length;i++){const a=cits[i];if(!a.g.vi
     else if(d2<2.5&&a.mode==='walk'&&b.mode==='walk'&&a.need==='none'&&b.need==='none'&&Math.random()<.004){a.mode=b.mode='talk';a.t=b.t=7+Math.random()*9;a.pt=b;b.pt=a;}}
   if(!PL.seat&&!drv){const dx=a.x-PL.x,dz=a.z-PL.z,d2=dx*dx+dz*dz;if(d2<.5184&&d2>1e-6&&a.mode!=='sit'&&!a.fixed){const d=Math.sqrt(d2),o=.72-d;a.x+=dx/d*o;a.z+=dz/d*o;}}}}
 function citMgr(){for(let i=cits.length-1;i>=0;i--){const n=cits[i];if(!n.fixed&&Math.hypot(n.x-PL.x,n.z-PL.z)>150&&(n.mode==='walk'||n.mode==='wait'))killCit(i);}
-  let cnt=cits.filter(c=>!c.fixed).length,t=0;while(cnt<36&&t++<120){const i=Math.floor(Math.random()*NR),j=Math.floor(Math.random()*NR),s=Math.floor(Math.random()*8),N=nodes[nid(i,j,s)],d=Math.hypot(N.x-PL.x,N.z-PL.z);if(d<12||d>90)continue;spawnCit(citLook(),N.x,N.z,nid(i,j,s));cnt++;}}
+  let cnt=cits.filter(c=>!c.fixed).length,t=0;while(cnt<22&&t++<90){const i=Math.floor(Math.random()*NR),j=Math.floor(Math.random()*NR),s=Math.floor(Math.random()*8),N=nodes[nid(i,j,s)],d=Math.hypot(N.x-PL.x,N.z-PL.z);if(d<12||d>90)continue;spawnCit(citLook(),N.x,N.z,nid(i,j,s));cnt++;}}
 buildCity();
 
 // Version 33: small persistent groups make the plaza and park feel inhabited.
@@ -2758,12 +2758,14 @@ setMission=function(i){setMissionVoiceBaseV36(i);const l=TLD_VOICE_V36.lines[i];
 
 // Public API for the game: same builder, same saved data, same rig.
 /* Version 35: apply graphics settings inside renderer scope. */
-R.setPixelRatio(Math.min(devicePixelRatio||1,MOBILE_GPU?0.98:1.25));
-R.toneMappingExposure=1.0;
-S.background=new THREE.Color(0x263b55);
-S.fog=new THREE.Fog(0x263b55,72,340);
-hemi.intensity=.72;
-rim.intensity=.34;
+R.setPixelRatio(Math.min(devicePixelRatio||1,MOBILE_GPU?0.62:0.92));
+R.shadowMap.enabled=false;
+R.toneMappingExposure=.78;
+S.background=new THREE.Color(0x294966);
+S.fog=new THREE.Fog(0x294966,58,245);
+hemi.intensity=.58;
+key.intensity=.78;
+rim.intensity=.22;
 
 
 /* Version 36: integrated weapon handling, armory and vehicle entry sequence. */
@@ -3213,6 +3215,44 @@ window.TLD=Object.assign(window.TLD||{}, {KEY,DEFAULT,loadAppearance,saveAppeara
 </style>
 <script id="TLD_V55_CAR_MODE">
 (()=>{const p=document.getElementById('play'),e=document.getElementById('ent');if(!p||!e)return;const sync=()=>p.classList.toggle('tld-driving',/^Exit car$/i.test((e.textContent||'').trim()));new MutationObserver(sync).observe(e,{subtree:true,childList:true,characterData:true});sync();})();
+</script>
+
+
+<!-- V56: compact interface, five-second story captions, vivid-but-darker colour grade, and lighter rendering. -->
+<style id="TLD_V56_COMPACT_COLOUR">
+#cv{filter:saturate(1.42) contrast(1.05) brightness(.86)!important}
+#play #missionPanel{width:min(225px,25vw)!important;padding:7px 9px!important;max-height:76px!important;overflow:hidden!important}
+#play #missionText{font-size:9px!important;line-height:1.2!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important}
+#play #missionName{font-size:11px!important}
+#play #navigation{width:94px!important;padding:4px!important}
+#play #mm{width:70px!important;height:70px!important}
+#play #statusHUD .stat{padding:4px 6px!important;min-width:55px!important}
+#play #walkActions{gap:4px!important}
+#play #walkActions button,#play #walkActions .action{width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important}
+#play #actionDockV36{gap:4px!important}
+#play #actionDockV36 button{width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important}
+#play.tld-driving #steerPad .drive,#play.tld-driving #pedalPad .drive{width:46px!important;min-width:46px!important;height:46px!important;min-height:46px!important}
+#play.tld-driving #navigation{width:88px!important}
+#play.tld-driving #mm{width:66px!important;height:66px!important}
+#tldVoiceCaption{width:min(76vw,500px)!important;padding:7px 10px!important}
+#tldVoiceText{font-size:12px!important;line-height:1.3!important}
+@media(max-width:700px){
+ #play #missionPanel{width:min(205px,48vw)!important;max-height:68px!important}
+ #play #navigation{width:82px!important}
+ #play #mm{width:62px!important;height:62px!important}
+ #play #walkActions button,#play #walkActions .action,
+ #play #actionDockV36 button{width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important}
+}
+</style>
+<script id="TLD_V56_TIMED_CAPTIONS">
+(()=>{const v=window.TLDVoice;if(!v||typeof v.showSubtitle!=="function")return;
+ const original=v.showSubtitle.bind(v);let hideTimer=0,shown="";
+ v.showSubtitle=function(character,text){
+   clearTimeout(hideTimer);shown=String(text||"");original(character,text);
+   if(shown){const expected=shown;hideTimer=setTimeout(()=>{if(shown===expected){shown="";original("","");}},5000);}
+ };
+ const oldStop=v.stop.bind(v);v.stop=function(){clearTimeout(hideTimer);shown="";oldStop();};
+})();
 </script>
 
 </body>
