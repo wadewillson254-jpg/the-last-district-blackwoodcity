@@ -466,7 +466,7 @@ input[type=text]{width:100%;background:#232a36;border:1px solid var(--line);colo
    baseCitMgr46();
    if(groupsAdded46||!worldInit)return;
    groupsAdded46=true;
-   const spots=[[-20,20],[-20,40],[40,-20],[60,20],[-60,-20],[20,-60],[60,60],[-60,60]];
+   const spots=[[-20,20],[-20,40],[40,-20],[60,20]];
    spots.forEach((p,i)=>{
      const look=citLook();
      look.topColor=['#ef476f','#06a6a6','#ffbe0b','#4361ee','#f77f00','#8ac926','#9b5de5','#00b4d8'][i];
@@ -1285,7 +1285,7 @@ function spawnTraffic(dmin,dmax){
     const c=spawnCar(sp,x,z,HDG[idx],false,null,true);Object.assign(c,{idx,ni,nj,turn:null,dec:false,vmax:m<6?15:m===8?9.5:9+Math.random()*3,v:5});return;}
 }
 function trafficMgr(){for(let i=cars.length-1;i>=0;i--){const c=cars[i];if(c.ai&&(c.dead||(Math.hypot(c.x-PL.x,c.z-PL.z)>180&&!c.chase)))killCar(i);}
-  let n=cars.filter(c=>c.ai).length,t=0;while(n<16&&t++<18){spawnTraffic(28,112);n=cars.filter(c=>c.ai).length;}
+  let n=cars.filter(c=>c.ai).length,t=0;while(n<10&&t++<14){spawnTraffic(18,78);n=cars.filter(c=>c.ai).length;}
   if(drv&&Math.abs(drv.v)>24)for(const c of cars)if(c.ai&&c.kind==='police'&&!c.chase&&Math.hypot(c.x-drv.x,c.z-drv.z)<50){c.chase=true;c.vmax=22;c._pursuitGap=999;toast('Police: pull over!');}
   for(const c of cars)if(c.chase){
     const gap=Math.hypot(c.x-PL.x,c.z-PL.z);
@@ -1377,7 +1377,7 @@ function resolveCits(){for(let i=0;i<cits.length;i++){const a=cits[i];if(!a.g.vi
     else if(d2<2.5&&a.mode==='walk'&&b.mode==='walk'&&a.need==='none'&&b.need==='none'&&Math.random()<.004){a.mode=b.mode='talk';a.t=b.t=7+Math.random()*9;a.pt=b;b.pt=a;}}
   if(!PL.seat&&!drv){const dx=a.x-PL.x,dz=a.z-PL.z,d2=dx*dx+dz*dz;if(d2<.5184&&d2>1e-6&&a.mode!=='sit'&&!a.fixed){const d=Math.sqrt(d2),o=.72-d;a.x+=dx/d*o;a.z+=dz/d*o;}}}}
 function citMgr(){for(let i=cits.length-1;i>=0;i--){const n=cits[i];if(!n.fixed&&Math.hypot(n.x-PL.x,n.z-PL.z)>150&&(n.mode==='walk'||n.mode==='wait'))killCit(i);}
-  let cnt=cits.filter(c=>!c.fixed).length,t=0;while(cnt<30&&t++<60){const i=Math.floor(Math.random()*NR),j=Math.floor(Math.random()*NR),s=Math.floor(Math.random()*8),N=nodes[nid(i,j,s)],d=Math.hypot(N.x-PL.x,N.z-PL.z);if(d<30||d>110)continue;spawnCit(citLook(),N.x,N.z,nid(i,j,s));cnt++;}}
+  let cnt=cits.filter(c=>!c.fixed).length,t=0;while(cnt<22&&t++<80){const i=Math.floor(Math.random()*NR),j=Math.floor(Math.random()*NR),s=Math.floor(Math.random()*8),N=nodes[nid(i,j,s)],d=Math.hypot(N.x-PL.x,N.z-PL.z);if(d<12||d>72)continue;spawnCit(citLook(),N.x,N.z,nid(i,j,s));cnt++;}}
 buildCity();
 
 // Version 33: small persistent groups make the plaza and park feel inhabited.
@@ -1659,7 +1659,7 @@ function playStep(dt){
   // Keep nearby pedestrians responsive, but reduce distant character animation work.
   for(const n of cits){const d2=(n.x-PL.x)*(n.x-PL.x)+(n.z-PL.z)*(n.z-PL.z);const step=d2<2025?0:0.12;
     if(step===0)citStep(n,dt);else{n._simAcc=(n._simAcc||0)+dt;if(n._simAcc>=step){const adt=Math.min(.2,n._simAcc);n._simAcc=0;citStep(n,adt);}}}
-  crowdResolveT-=dt;if(crowdResolveT<=0){crowdResolveT=.12;resolveCits();}
+  crowdResolveT-=dt;if(crowdResolveT<=0){crowdResolveT=.24;resolveCits();}
   ltT-=dt;if(ltT<=0){ltT=.25;updLights();}
   mgrT-=dt;if(mgrT<=0){mgrT=.8;trafficMgr();citMgr();updChunks();}
   miniT-=dt;if(miniT<=0){miniT=.3;drawMini();}
